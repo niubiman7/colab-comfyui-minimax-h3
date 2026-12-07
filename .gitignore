@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv*/
+venv/
+
+# Generated media & local working assets
+assets/
+outputs/
+outputs_*/
+out_2k/
+*.mp4
+*.mov
+*.mkv
+*.avi
+*.webm
+*.wav
+*.mp3
+
+# Secrets, tokens & environment files
+.env
+.env.*
+*token*.txt
+gradio_bridge_url.txt
+last_pid.txt
+*.log
+
+# OS & editor junk
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/

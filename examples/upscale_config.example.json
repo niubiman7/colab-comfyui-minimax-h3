@@ -1,0 +1,30 @@
+{
+  "model_path": "/content/models_upscale/realesr-general-x4v3.pth",
+  "target_w": 2560,
+  "target_h": 1440,
+  "batch_size": 2,
+  "crf": 16,
+  "preset": "fast",
+  "clips": [
+    [
+      "/content/ComfyUI/output/Shot1_00001_.mp4",
+      "/content/out_2k/Shot1_2K.mp4"
+    ],
+    [
+      "/content/ComfyUI/output/Shot2_00001_.mp4",
+      "/content/out_2k/Shot2_2K.mp4"
+    ]
+  ],
+  "master": "/content/out_2k/Act1_2K_Master.mp4",
+  "sample_jpg": "/content/out_2k/Act1_2K_sample.jpg",
+  "title_overlay": {
+    "clip_index": -1,
+    "text": "示例电影主标题",
+    "fade_start": 2.0,
+    "fade_duration": 1.2,
+    "font_path": "/content/fonts/NotoSerifSC-Bold.otf",
+    "font_size": 126,
+    "tracking": 22,
+    "sample_jpg": "/content/out_2k/Act1_2K_title_sample.jpg"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "colab-mcp": {
+      "command": "C:\\Users\\<YOUR_USERNAME>\\AppData\\Roaming\\uv\\tools\\colab-mcp\\Scripts\\python.exe",
+      "args": [
+        "-c",
+        "import os; c=[r'C:\\Program Files\\Google\\Chrome\\Application', r'C:\\Program Files (x86)\\Google\\Chrome\\Application', os.path.expandvars(r'%LOCALAPPDATA%\\Google\\Chrome\\Application')]; p=next((d for d in c if os.path.isfile(os.path.join(d,'chrome.exe'))), None); p and (os.environ.__setitem__('PATH', p+os.pathsep+os.environ.get('PATH','')), os.environ.__setitem__('BROWSER','chrome')); from colab_mcp import main; main()"
+      ],
+      "env": {
+        "NO_PROXY": "127.0.0.1,localhost"
+      }
+    }
+  }
+}
