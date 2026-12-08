@@ -147,28 +147,73 @@ def submit_r2v(
     return _queue_workflow(wf, f"Ref2VA {prefix} ({width}x{height}, {length}f, refs={len(ref_filenames)})")
 
 
+# 本地 FL2VA 节点的官方类名（ComfyUI 内置 comfy_extras MiniMax-H3 节点）
+LOCAL_FL2V_NODE = "MiniMaxH3ImageToVideo"
+# 云端付费 API 节点的典型特征（例如 ComfyCloudMiniMaxH3FirstLastFrameToVideoNode、
+# MiniMaxH3ImageToVideoNode），它们不吃本地 CLIP/VAE、不输出 LATENT，绝不能接入本地采样骨架
+_CLOUD_NODE_MARKERS = ("comfycloud", "cloud", "hailuo", "api")
+
+
+def _node_input_spec(node_meta: dict) -> dict:
+    spec = {}
+    for group in ("required", "optional"):
+        spec.update(node_meta.get("input", {}).get(group, {}) or {})
+    return spec
+
+
+def _is_local_h3_cond_node(name: str, node_meta: dict) -> bool:
+    """判定是否为可接入本地采样骨架的 MiniMax-H3 条件节点：
+    必须吃本地 CLIP + VAE，并输出 LATENT；排除一切云端 API 节点。"""
+    low = name.lower()
+    if any(m in low for m in _CLOUD_NODE_MARKERS) or low.endswith("node"):
+        return False
+    if node_meta.get("api_node") or node_meta.get("is_api_node"):
+        return False
+    required = node_meta.get("input", {}).get("required", {}) or {}
+    outputs = [str(o).upper() for o in (node_meta.get("output") or [])]
+    return "clip" in required and "vae" in required and "LATENT" in outputs
+
+
 def _resolve_fl2v_node(node_class: str = None) -> tuple:
-    """查询运行中 ComfyUI /object_info 自动识别 FL2VA 节点类及其输入键名。"""
-    info = json.loads(urllib.request.urlopen(f"{COMFY_BASE}/object_info", timeout=15).read().decode("utf-8"))
-    if node_class and node_class in info:
+    """查询运行中 ComfyUI /object_info 自动识别本地 FL2VA 节点类及其输入签名。
+
+    优先级：显式 node_class > 官方本地节点 MiniMaxH3ImageToVideo > 其他满足
+    「本地 CLIP+VAE 输入 / LATENT 输出」且非云端 API 的 MiniMax-H3 节点。
+    """
+    info = json.loads(urllib.request.urlopen(f"{COMFY_BASE}/object_info", timeout=30).read().decode("utf-8"))
+    if node_class:
+        if node_class not in info:
+            raise RuntimeError(f"ComfyUI 中不存在指定节点类: {node_class}")
         return node_class, info[node_class]
 
+    if LOCAL_FL2V_NODE in info:
+        return LOCAL_FL2V_NODE, info[LOCAL_FL2V_NODE]
+
     candidates = [
-        k for k in info.keys()
-        if "minimaxh3" in k.lower() and "reference" not in k.lower()
+        k for k, meta in info.items()
+        if "minimaxh3" in k.lower()
+        and "reference" not in k.lower()
+        and _is_local_h3_cond_node(k, meta)
     ]
-    preferred_order = sorted(
-        candidates,
-        key=lambda name: (
-            0 if "firstlast" in name.lower() or "fl2v" in name.lower() else 1,
+
+    def _score(name: str):
+        spec = _node_input_spec(info[name])
+        low = name.lower()
+        return (
+            0 if ("first_frame" in spec or "first_image" in spec) else 1,
+            0 if ("imagetovideo" in low or "firstlast" in low or "fl2v" in low) else 1,
             name,
-        ),
-    )
-    if not preferred_order:
-        raise RuntimeError(
-            "ComfyUI 未检测到 MiniMax-H3 FL2VA 节点（请确认 ComfyUI 已启动且版本支持 MiniMax-H3 FL2VA）。"
         )
-    chosen = preferred_order[0]
+
+    candidates.sort(key=_score)
+    if not candidates:
+        cloud_like = [k for k in info if "minimaxh3" in k.lower() and "reference" not in k.lower()]
+        raise RuntimeError(
+            "ComfyUI 未检测到本地 MiniMax-H3 FL2VA 节点（需要 MiniMaxH3ImageToVideo，"
+            "请升级 ComfyUI 至支持 MiniMax-H3 的版本）。"
+            f"仅发现以下节点（多为云端付费 API，不可用于本地采样）: {cloud_like}"
+        )
+    chosen = candidates[0]
     return chosen, info[chosen]
 
 
@@ -197,31 +242,36 @@ def submit_fl2v(
         seed=seed,
         steps=steps,
     )
-    inputs_spec = {}
-    for group in ("required", "optional"):
-        inputs_spec.update(node_meta.get("input", {}).get(group, {}))
+    inputs_spec = _node_input_spec(node_meta)
 
     node_inputs = {
         "clip": ["128", 0],
         "vae": ["119", 0],
-        "audio_vae": ["120", 0],
         "prompt": prompt_text,
         "width": width,
         "height": height,
         "length": length,
     }
+    # 本地 MiniMaxH3ImageToVideo 不接受 audio_vae（音频由采样骨架中的 VAEDecodeAudio 解码），
+    # 仅在节点签名声明了该输入时才接入，避免 ComfyUI 返回 HTTP 400
+    if "audio_vae" in inputs_spec:
+        node_inputs["audio_vae"] = ["120", 0]
+
     if first_image:
+        key = next((k for k in ("first_frame", "first_image", "start_image", "image") if k in inputs_spec), None)
+        if key is None:
+            raise RuntimeError(f"{chosen_cls} 不支持首帧输入，可用输入: {sorted(inputs_spec)}")
         wf["200"] = {"class_type": "LoadImage", "inputs": {"image": first_image}}
-        for k in ("first_image", "start_image", "image"):
-            if k in inputs_spec:
-                node_inputs[k] = ["200", 0]
-                break
+        node_inputs[key] = ["200", 0]
     if last_image:
+        key = next((k for k in ("last_frame", "last_image", "end_image") if k in inputs_spec), None)
+        if key is None:
+            raise RuntimeError(f"{chosen_cls} 不支持尾帧输入，可用输入: {sorted(inputs_spec)}")
         wf["201"] = {"class_type": "LoadImage", "inputs": {"image": last_image}}
-        for k in ("last_image", "end_image"):
-            if k in inputs_spec:
-                node_inputs[k] = ["201", 0]
-                break
+        node_inputs[key] = ["201", 0]
+
+    # 丢弃节点签名中不存在的键（兜底防止 400），但保留必需的连线
+    node_inputs = {k: v for k, v in node_inputs.items() if k in inputs_spec}
 
     wf["136"] = {"class_type": chosen_cls, "inputs": node_inputs}
     return _queue_workflow(wf, f"FL2VA({chosen_cls}) {prefix} ({width}x{height}, {length}f, steps={steps})")

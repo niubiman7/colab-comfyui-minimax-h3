@@ -1,0 +1,15 @@
+{
+  "ready": true,
+  "updated_at": "2026-12-08T15:30:00+08:00",
+  "gpu": "NVIDIA L4, 23034 MiB",
+  "bridge_url": "https://example-replace-me.gradio.live",
+  "bridge_token": "<REPLACE_WITH_TOKEN_FROM_CLOUD_GRADIO_BRIDGE_TOKEN_TXT>",
+  "enable_fl2va": true,
+  "assets_uploaded": [
+    "hero_front.png",
+    "rival_front.png"
+  ],
+  "continuity_frames": [
+    "ep01_standoff_anchor.png"
+  ]
+}

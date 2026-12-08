@@ -19,10 +19,12 @@ out_2k/
 *.wav
 *.mp3
 
-# Secrets, tokens & environment files
+# Secrets, tokens, runtime state & logs
 .env
 .env.*
 *token*.txt
+colab_state.json
+*_status.json
 gradio_bridge_url.txt
 last_pid.txt
 *.log

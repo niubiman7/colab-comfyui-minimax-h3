@@ -1,0 +1,37 @@
+{
+  "project": "demo_ep01",
+  "defaults": {
+    "width": 1280,
+    "height": 736,
+    "length": 124,
+    "ref_image_size": "match"
+  },
+  "shots": [
+    {
+      "id": "01-1",
+      "mode": "fl2v",
+      "first_image": null,
+      "last_image": null,
+      "seed": 20260101,
+      "steps": 8,
+      "desc": "云海山谷大远景缓慢推进，建立开场空间氛围（纯空镜，无主角）。",
+      "prompt": "summary:\nA cinematic high-angle aerial establishing shot gliding through sunlit morning mountain clouds toward an ancient stone courtyard.\n\ndetailed_description:\nHigh-end 3D animated cinema rendering with volumetric morning sunlight, drifting mist, and tactile stone textures. [Shot 1] Wide aerial shot slowly descending through glowing clouds to reveal a tranquil circular stone courtyard surrounded by tall pine trees, soft wind swaying the branches, zero on-screen text or subtitles.\n\noverall_soundscape:\nGentle high-altitude wind sweeping through pine needles, distant temple bell resonance.\n\nnon_diegetic_music:\nMinimalist atmospheric bamboo flute and warm sustained strings."
+    },
+    {
+      "id": "01-2",
+      "mode": "r2v",
+      "refs": [
+        "hero_front.png",
+        "rival_front.png"
+      ],
+      "seed": 20260102,
+      "steps": 4,
+      "desc": "主角在左面朝右、对手在右面朝左，于石阶广场对峙；第 115 帧抽帧作后续连戏锚点。",
+      "continuity_extract": {
+        "frame": 115,
+        "filename": "ep01_standoff_anchor.png"
+      },
+      "prompt": "subject_definitions:\n<Picture 1> is the protagonist standing on the left side facing right.\n<Picture 2> is the rival standing on the right side facing left.\n\nsummary:\nA dramatic medium-wide two-shot standoff in the sunlit stone courtyard as the protagonist and rival face each other across the arena.\n\nretention_analysis:\nPreserve exact facial features, costume silhouette, colors, and accessories of <Picture 1> on the left and <Picture 2> on the right without any swaps.\n\ndetailed_description:\n[Shot 1] Eye-level medium-wide two-shot with slow lateral dolly-in. <Picture 1> stands firmly on the left facing right; <Picture 2> stands on the right facing left. Soft mist drifts across the stone floor. <Picture 1> raises a hand calmly and speaks <d>[Chinese] 今日之战，点到为止。</d> Zero on-screen text or subtitles.\n\noverall_soundscape:\nCrisp footsteps on stone, soft courtyard breeze, clear Mandarin dialogue.\n\nnon_diegetic_music:\nLow percussive tension pulse building gradually."
+    }
+  ]
+}
