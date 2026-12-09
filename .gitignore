@@ -11,6 +11,8 @@ assets/
 outputs/
 outputs_*/
 out_2k/
+video_refs/
+_analysis/
 *.mp4
 *.mov
 *.mkv

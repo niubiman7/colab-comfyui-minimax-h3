@@ -1,22 +1,38 @@
 ---
 name: colab-comfyui-minimax-h3
 description: >-
-  通过 Google Colab MCP（或任意云端 GPU 环境）远程操控 L4/A100 GPU，端到端部署 ComfyUI、MiniMax-H3 音视频生成模型（Ref2VA/FL2VA）、带 Token 鉴权的高速双向文件传输桥与 realesr-general-x4v3 真 2K 超分流水线的标准化制片技能。支持低额度云端声明式批跑（高推理仅 2–3 轮、单集总额度直降 75%–90%）、装机/开拍两段式状态交接、轻量子智能体总览质检、角色/新形态/道具/场景跨镜头一致性控制、零乱码 2K 中文字幕与实体立牌矢量贴印、-16 LUFS 响度均衡交付与算力安全释放。适用于任何支持 Agent Skills 的客户端（Antigravity、Claude Code、Cursor、Codex、Gemini CLI）。
+  通过 Google Colab MCP（或任意云端 GPU 环境）远程操控 L4/A100 GPU，端到端部署 ComfyUI、MiniMax-H3 音视频生成模型（Ref2VA/FL2VA）、带 Token 鉴权的高速双向文件传输桥与 realesr-general-x4v3 真 2K 超分流水线的标准化制片技能。支持本地零 GPU 参考视频量化拆解（切镜/光流变速曲线/音频抽空）与分层外挂导演技法记忆库（按需检索、跨平台复用、错题迭代）、低额度云端声明式批跑（高推理仅 2–3 轮、单集总额度直降 75%–90%）、装机/开拍/拆片三段式解耦、轻量子智能体总览质检、零乱码 2K 中文字幕与实体立牌矢量贴印、-16 LUFS 响度均衡交付与算力安全释放。适用于任何支持 Agent Skills 的客户端（Antigravity、Claude Code、Cursor、Codex、Gemini CLI）。
 ---
 
-# Colab + ComfyUI + MiniMax-H3 自动化制片技能 (v1.1)
+# Colab + ComfyUI + MiniMax-H3 自动化制片技能 (v2.0)
 
-本技能固化「**装机/开拍解耦建桥 ➔ L4/A100 云端一键部署（0 本机流量）➔ 锚点锁定角色与场景一致性 ➔ 原生 720p 云端声明式批跑与连戏抽帧 ➔ 单张紧凑总览图 + 轻量子智能体肉眼质检 ➔ GPU 真 2K 超分与零乱码字幕/立牌贴印 ➔ 鉴权高速回传校验落盘 ➔ 释放算力**」的端到端制片 SOP，适用于任意原创角色、任意题材的多镜头音视频短片及连续剧集生产。
+本技能固化「**参考片量化拆解与导演技法入库（可选）➔ 装机/开拍解耦建桥 ➔ L4/A100 云端一键部署（0 本机流量）➔ 锚点锁定与外挂技法检索写分镜 ➔ 原生 720p 云端声明式批跑与连戏抽帧 ➔ 单张紧凑总览图 + 轻量子智能体质检与错题沉淀 ➔ GPU 真 2K 超分与零乱码字幕/立牌贴印 ➔ 鉴权高速回传校验落盘 ➔ 释放算力**」的端到端制片 SOP，适用于任意原创角色、任意题材（打斗变速、爱情情感文戏、悬疑、商业短片）的多镜头音视频生产。
 
 > 详细参考文档（按需读取，切勿一次性全量灌入上下文）：
 > - 跨镜头一致性导演手册与 H3 六段式通用提示词模板：[references/consistency-and-prompting.md](./references/consistency-and-prompting.md)
 > - GPU 选型矩阵、常见报错与避坑速查表：[references/troubleshooting.md](./references/troubleshooting.md)
-> - 云端部署、批跑与超分脚本：[scripts/colab_bootstrap.py](./scripts/colab_bootstrap.py)、[scripts/comfy_h3_client.py](./scripts/comfy_h3_client.py)、[scripts/batch_produce.py](./scripts/batch_produce.py)、[scripts/upscale_2k_master.py](./scripts/upscale_2k_master.py)、[scripts/overlay_tracked_plaque_2k.py](./scripts/overlay_tracked_plaque_2k.py)
-> - 两段式解耦模板与清单示例：[examples/prompt_a_bootstrap.example.md](./examples/prompt_a_bootstrap.example.md)、[examples/prompt_b_produce.example.md](./examples/prompt_b_produce.example.md)、[examples/shots.example.json](./examples/shots.example.json)、[examples/colab_state.example.json](./examples/colab_state.example.json)
+> - 外挂导演技法记忆库路由索引（**写分镜前先读此索引，再按需加载 1–2 张卡片**）：[memory/index.json](./memory/index.json)
+> - 云端部署、拆片量化、批跑与超分脚本：[scripts/analyze_video.py](./scripts/analyze_video.py)、[scripts/colab_bootstrap.py](./scripts/colab_bootstrap.py)、[scripts/comfy_h3_client.py](./scripts/comfy_h3_client.py)、[scripts/batch_produce.py](./scripts/batch_produce.py)、[scripts/upscale_2k_master.py](./scripts/upscale_2k_master.py)、[scripts/overlay_tracked_plaque_2k.py](./scripts/overlay_tracked_plaque_2k.py)
+> - 三段式解耦模板与清单示例：[examples/prompt_c_study_ref.example.md](./examples/prompt_c_study_ref.example.md)、[examples/prompt_a_bootstrap.example.md](./examples/prompt_a_bootstrap.example.md)、[examples/prompt_b_produce.example.md](./examples/prompt_b_produce.example.md)、[examples/shots.example.json](./examples/shots.example.json)、[examples/colab_state.example.json](./examples/colab_state.example.json)
 
 ---
 
-## 一、全局铁律（执行前必读）
+## 一、v2.0 升级作用与设计理念（为什么这样设计）
+
+针对「单靠大模型盲猜打斗变速/顿帧效果差、写多集又怕上下文与额度失控」的核心痛点，v2.0 采用 **“本地轻量量化 + 分层文本外挂记忆 + 三段对话解耦”** 架构：
+
+1. **本地 CPU 量化 + 双图精析（0 GPU 依赖，2–10 秒出图）**：
+   - 大模型直接看原视频很难抓准毫秒级的加速峰、顿帧停顿与声场抽空时刻。先由本机 `scripts/analyze_video.py`（纯 CPU `OpenCV` + `ffmpeg`，仅占 ~200–400 MB 内存）算出精准切镜、`BURST`/`HIT-STOP` 变速区间与音频 `VACUUM` 抽空区间，再渲染 `motion_curve.png` + `keyframe_strip.jpg` 两张浓缩图供多模态精析，省下 80%+ 视觉 Token 并大幅提升拆解精度。
+2. **分层索引 `memory/index.json` + 按题材拆小卡片（增效不胀上下文）**：
+   - 严禁把所有规则塞进单一大文件。`index.json` 仅 ~2 KB，日常写分镜只读索引 + 命中的 1–2 张专题卡片（打斗变速 / 爱情情感文戏 / 运镜光影 / 错题本，每张约 2–4 KB），单次增量仅 **~2,000–3,500 Token 且全程 0 图片常驻**，同时同一套记忆库可同步服务 MiniMax H3、Google Flow 与 Seedance。
+3. **拒绝把 40–60 GiB 基础大模型塞进 Google Drive**：
+   - 不采用“每次挂载网盘读几十 G 模型”的重型方案，坚持云端机房直连 HuggingFace 高速拉取（2.5–3.5 分钟，0 本机/网盘空间占用）+ 鉴权文件桥回传；仅把几十 KB 的纯文本导演记忆库（及未来用户微调的小体积专属 LoRA）做本地持久化与跨端同步。
+4. **「拆片学习 / 独立装机 / 低额度开拍」三段解耦**：
+   - 用独立会话（模板 C）拆完片、沉淀纯文本规律后即刻关闭；拍片会话（模板 B）永不携带拆片图片与装机日志，守住低额度底线。
+
+---
+
+## 二、全局铁律（执行前必读）
 
 1. **硬件红线（严禁用 T4 跑 H3 DiT）**：
    - MiniMax-H3（50 层 DiT）官方仅支持 `[bfloat16, float32]`，必须使用原生支持硬件 `bfloat16` 且显存 ≥ 22 GiB 的 **NVIDIA L4（推荐，性价比特优）或 A100**，并保持 50 GiB 左右系统内存。
@@ -37,7 +53,16 @@ description: >-
 
 ---
 
-## 二、七阶段端到端执行 SOP
+## 三、端到端执行 SOP（含可选参考学习前置）
+
+### 阶段 0（前置可选）：参考视频拆解学习与技法入库
+当用户提供了高光参考视频（打斗变速、爱情情感文戏、运镜转场等）或希望复盘某段翻车成片时，**优先单独开一条对话执行（模板 C）**：
+1. 先运行本机量化拆解脚本（0 GPU 依赖，传入 `memory/analyzed_videos.json` 自动去重）：
+   ```bash
+   python scripts/analyze_video.py --video "<VIDEO_PATH>" --start 0 --end 12 --registry memory/analyzed_videos.json
+   ```
+2. 读取产物 `metrics.json`，并用图像查看工具查看 `motion_curve.png` 与 `keyframe_strip.jpg`（若是微表情极慢的情感文戏且片段 ≤ 15s，可辅助直读原视频片段捕捉眼神与气口细节）。
+3. 从节奏变速（四拍反差 / 微表情三步递进）、切镜景别、运镜联动、声场抽空与跨平台拆分边界（哪些靠提示词、哪些靠首尾帧拆双镜或后期 `ffmpeg` 补刀）汇报发现；经用户确认后**增量追加**至 `memory/patterns/*.md` 或 `memory/pitfalls/*.md`（单卡保持 `< 150` 行，禁止覆盖历史规则），同步更新 `memory/templates/platform_snippets.json`、`memory/index.json` 与 `memory/analyzed_videos.json`。
 
 ### 阶段 1：建立云端连接与硬件核验（或读取交接状态探活）
 - **若为接力开拍（已有本地 `colab_state.json`）**：直接用本机 `curl` 探测 `GET <bridge_url>/x/health`（无需打开 Cell）。返回 `{"ok": true}` 即可跳过阶段 3 直接开拍；若返回 `No interface is running` 或连接失败，说明云端运行时已被回收，应提醒用户重新运行独立装机流程。
@@ -83,8 +108,9 @@ description: >-
 | **L4 预估单镜耗时** | 124f≈3.5分；175f≈6分；192f≈7分；209f≈8分 | 首镜含冷启动多约 1.5 分钟（6 镜 124f 全集实测 ~25 分钟） |
 
 **推荐批跑执行步骤（替代逐镜微操）**：
-1. 一次性编写全集分镜清单 `shots.json`（参考 [examples/shots.example.json](./examples/shots.example.json)），可先用 `python batch_produce.py --shots shots.json --dry-run` 校验格式与 `17k+5` 帧长。
-2. 通过文件桥将 `shots.json` 上传至 `/content/`，在 1 个 Cell 中后台启动：
+1. **按需检索外挂技法库（零全量读取）**：写分镜前先读 [memory/index.json](./memory/index.json)，仅按本集题材（如打斗变速 / 爱情情感文戏 / 运镜 / 错题）加载最相关的 1–2 张卡片与 `memory/templates/platform_snippets.json` 对应段落，将其动作节奏与声场抽空技巧融入提示词（严禁在 H3 正文写入 SD 风格负面词）。
+2. 一次性编写全集分镜清单 `shots.json`（参考 [examples/shots.example.json](./examples/shots.example.json)），可先用 `python batch_produce.py --shots shots.json --dry-run` 校验格式与 `17k+5` 帧长。
+3. 通过文件桥将 `shots.json` 上传至 `/content/`，在 1 个 Cell 中后台启动：
    ```python
    import subprocess, sys
    subprocess.Popen(
@@ -97,8 +123,8 @@ description: >-
        start_new_session=True,
    )
    ```
-3. 按预估总耗时（如 6 镜 124f ≈ 22–25 分钟）只设 **1 次** 定时唤醒；唤醒后用 `curl` 仅拉取精简的 `batch_status.json`（约 3–4 KB）查看进度与 `ffprobe`/`volumedetect` 指标。
-4. *(单镜临时调试场景仍可直接调用 `comfy_h3_client.py` 中的 `submit_r2v()` / `submit_fl2v()` / `inspect_latest_shot()` / `extract_continuity_frame()`。)*
+4. 按预估总耗时（如 6 镜 124f ≈ 22–25 分钟）只设 **1 次** 定时唤醒；唤醒后用 `curl` 仅拉取精简的 `batch_status.json`（约 3–4 KB）查看进度与 `ffprobe`/`volumedetect` 指标。
+5. *(单镜临时调试场景仍可直接调用 `comfy_h3_client.py` 中的 `submit_r2v()` / `submit_fl2v()` / `inspect_latest_shot()` / `extract_continuity_frame()`。)*
 
 **连戏锚点滚动提取规则**：
 - 在 `shots.json` 中为出现**新宏大场景、角色战损态、新召唤武器/道具、关键对峙定格**的镜头配置 `"continuity_extract": {"frame": 115, "filename": "ep01_anchor.png"}`，批跑引擎会在该镜完成后自动抽帧写入 `ComfyUI/input/`，供下一镜或下一集直接引用。
@@ -123,6 +149,7 @@ description: >-
      --only 3,5 --seed-offset 100
    ```
    若仅尾部 0.5–1 秒出现轻微漂移且前段完整，可直接用 `ffmpeg` 无损截断定稿。
+5. **错题本闭环迭代（可选）**：若实拍中发现了具有共性的新翻车根因（如武器丢失、变速退化为匀速），定案后将「现象 → 根因 → 单变量修法」增量记入 `memory/pitfalls/common_failure_modes.md` 并更新 `memory/index.json`。
 
 ### 阶段 6：释放显存 ➔ GPU 真 2K 超分 ➔ 零乱码字幕与立牌贴印
 全部镜头质检 `PASS` 后，在一个后台进程内依次完成清显存与 2K 超分合体（设 1 次定时唤醒）：

@@ -5,6 +5,29 @@ All notable changes to `colab-comfyui-minimax-h3` will be documented in this fil
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.0] - 2026-12-09
+
+### Summary
+正式融合**本地零 GPU 参考视频量化拆解引擎**与**分层外挂导演技法记忆库（Single Source of Truth）**，在保留低额度云端直拉与声明式批跑架构的基础上，将制片能力扩展至“拆片学习 ➔ 跨平台技法沉淀（MiniMax H3 / Google Flow / Seedance）➔ 按需检索写分镜 ➔ 翻车错题迭代”完整闭环，同时涵盖打斗变速、爱情情感文戏等全题材导演支持。
+
+### Added
+- **本地参考视频量化拆解引擎（`scripts/analyze_video.py`）**：
+  - 零 GPU 依赖（仅 `OpenCV` + `ffmpeg` + `Pillow`，2–10 秒跑完高光片段）：自动计算切镜（含低通模糊防高速纹理误报）、Farneback 光流运动强度曲线（识别爆发加速区 `BURST` 与顿帧/升格谷 `HIT-STOP`）及音频 50ms RMS 包络（识别爆点与静音抽空区 `VACUUM`）；
+  - 输出紧凑 `metrics.json`、双轨可视化曲线图 `motion_curve.png` 与事件对齐 `keyframe_strip.jpg`（自动控体积与自适应竖屏不压扁），并支持基于 `SHA256` 与起止区间的 `--registry` 去重台账。
+- **分层轻量化外挂导演记忆库（`memory/`）**：
+  - `memory/index.json`（仅 ~2 KB 路由索引，按标签按需加载 1–2 张卡片，严禁全量读取）与 `memory/analyzed_videos.json`；
+  - 预置跨题材基础卡片：`memory/patterns/combat_speed_ramp.md`（打斗变速四拍模型与声场抽空牵引）、`memory/patterns/camera_and_lighting.md`（运镜联动与 180° 轴线光影）、`memory/patterns/emotion_and_dialogue.md`（爱情/情感文戏微表情三步递进与台词留白）；
+  - 预置跨平台错题本与词典：`memory/pitfalls/common_failure_modes.md` 与 `memory/templates/platform_snippets.json`（覆盖 `minimax_h3` / `google_flow_veo3` / `seedance2_5` 五维原生短语）。
+- **独立拆片学习模板（`examples/prompt_c_study_ref.example.md`）**：
+  - 固化「拆片（模板 C）/ 装机（模板 A）/ 批跑开拍（模板 B）」三段会话隔离，拆片图不带入后续拍片对话。
+
+### Changed
+- **架构设计说明与 Token 成本透明化（`SKILL.md` / `README.md`）**：
+  - 详述为何拒绝将 40–60 GiB 基础大模型塞入 Google Drive、为何采用本地 CPU 量化 + 分层索引按需加载，并附上各场景真实文件体积与 Token 开销说明；
+  - 升级 SOP：增加前置可选「阶段 0：参考视频拆解学习与技法入库」，并在阶段 4 写 `shots.json` 前按需检索 `memory/index.json`、在阶段 5 质检返工时补充错题入库闭环；
+  - 同步更新 `examples/prompt_b_produce.example.md` 的读档边界与错题沉淀流程。
+- **`.gitignore` 排除加固**：新增 `video_refs/` 与 `_analysis/`，避免本地大体积参考视频及分析图误入仓库。
+
 ## [1.1.0] - 2026-12-08
 
 ### Summary

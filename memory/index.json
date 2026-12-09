@@ -1,0 +1,46 @@
+{
+  "version": "2.0",
+  "updated_at": "2026-12-09",
+  "cards": [
+    {
+      "id": "combat_speed_ramp",
+      "file": "patterns/combat_speed_ramp.md",
+      "tags": ["打斗", "动作", "变速", "顿帧", "Hit-stop", "慢放", "节奏", "speed_ramp", "combat"],
+      "platforms": ["minimax_h3", "google_flow_veo3", "seedance2_5"],
+      "summary": "打斗变速四拍模型（蓄力-爆发急加速-顿帧/升格-弹开回常速）、单镜动作密度死线、双镜拆分策略、声场抽空牵引法与后期变速补刀准则。",
+      "updated_at": "2026-12-09"
+    },
+    {
+      "id": "camera_and_lighting",
+      "file": "patterns/camera_and_lighting.md",
+      "tags": ["运镜", "摄影机", "震动", "甩镜", "环绕", "光影", "轴线", "camera", "lighting"],
+      "platforms": ["minimax_h3", "google_flow_veo3", "seedance2_5"],
+      "summary": "动作运镜联动规范（甩镜、弧线绕拍、碰撞微震）、180°轴线防跳轴写法，以及高反差边缘光/体光与材质一致性锚定。",
+      "updated_at": "2026-12-09"
+    },
+    {
+      "id": "emotion_and_dialogue",
+      "file": "patterns/emotion_and_dialogue.md",
+      "tags": ["爱情", "情感", "文戏", "微表情", "眼神", "台词", "留白", "emotion", "romance", "dialogue"],
+      "platforms": ["minimax_h3", "google_flow_veo3", "seedance2_5"],
+      "summary": "爱情/情感文戏表演节奏底座：微表情三步递进法、浅景深慢推与心理光影、台词气口与留白沉默、及文戏高光拆片方法。",
+      "updated_at": "2026-12-09"
+    },
+    {
+      "id": "common_failure_modes",
+      "file": "pitfalls/common_failure_modes.md",
+      "tags": ["避坑", "翻车", "报错", "穿模", "武器消失", "匀速", "跳轴", "口型", "pitfalls"],
+      "platforms": ["minimax_h3", "google_flow_veo3", "seedance2_5"],
+      "summary": "高频翻车错题本：空泛变速词失效、动作过密穿模、高速挥砍武器消失、跳轴互换站位、无台词误张嘴及误用SD风格负向词的反效果。",
+      "updated_at": "2026-12-09"
+    },
+    {
+      "id": "platform_snippets",
+      "file": "templates/platform_snippets.json",
+      "tags": ["词典", "模板", "短语", "snippets", "speed_ramp", "impact_hitstop", "camera_motion", "audio_sync", "emotion_acting"],
+      "platforms": ["minimax_h3", "google_flow_veo3", "seedance2_5"],
+      "summary": "跨平台原生可直接嵌入的变速、顿帧撞击、运镜、声场同步及情感微表情英文/中文合规词组词典。",
+      "updated_at": "2026-12-09"
+    }
+  ]
+}

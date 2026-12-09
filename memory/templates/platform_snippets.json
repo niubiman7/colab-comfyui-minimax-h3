@@ -1,0 +1,70 @@
+{
+  "version": "1.0",
+  "updated_at": "2026-12-09",
+  "dimensions": {
+    "speed_ramp": {
+      "minimax_h3": [
+        "begins with a deliberate, coiled slow-motion wind-up, then suddenly erupts forward into an explosive single dash",
+        "snaps abruptly from high-speed charge into a crisp 0.6-second mid-air freeze beat before rebounding at normal speed"
+      ],
+      "google_flow_veo3": [
+        "starts in slow, tense preparation before whipping instantaneously into a rapid decisive strike, holding briefly at the apex of impact",
+        "fluid acceleration from measured footwork into a sharp kinetic burst, then settling back into natural timing"
+      ],
+      "seedance2_5": [
+        "前1.5秒低速蓄力压低重心，1.5-2.5秒骤然加速冲刺出招，2.5-3.2秒撞击瞬间升格极慢顿帧，随后弹开恢复常速"
+      ]
+    },
+    "impact_hitstop": {
+      "minimax_h3": [
+        "upon blade-to-shield contact, time briefly pauses in a 0.6-second impact freeze-frame while sparks and dust motes hover suspended around the contact point",
+        "keeping the solid weapon blade continuously intact and clearly legible through the arc and impact lock"
+      ],
+      "google_flow_veo3": [
+        "a sharp shockwave burst freezes the point of collision for half a second, with glowing embers suspended in crisp focus before dispersing",
+        "decisive contact lock with debris radiating outward while maintaining clear character and weapon silhouettes"
+      ],
+      "seedance2_5": [
+        "兵刃交击瞬间定格顿帧约0.5秒，星火与碎石悬停半空后向四周爆散"
+      ]
+    },
+    "camera_motion": {
+      "minimax_h3": [
+        "low-angle medium tracking shot pushing in tightly during the wind-up, whipping laterally with the strike, followed by a brief micro camera impact shake at collision",
+        "smooth eye-level two-shot preserving clear left-right 180-degree spatial axis without crossing the line"
+      ],
+      "google_flow_veo3": [
+        "low-angle tracking shot gliding in close, snapping into a crisp whip pan on the strike with a subtle impact camera jolt, shallow depth of field",
+        "steady medium-wide framing keeping Subject A on the left facing right and Subject B on the right facing left"
+      ],
+      "seedance2_5": [
+        "低机位推镜紧盯蓄力起手，出招瞬间快速横移跟拍并在撞击刹那带出轻微摄影机震动，始终锁定左A右B 180度轴线"
+      ]
+    },
+    "audio_sync": {
+      "minimax_h3": [
+        "overall_soundscape: Tense silence with a faint cloth rustle and stone boot-scrape, erupting into a sharp metallic whip-crack and heavy shockwave thud, then abruptly dropping into a sudden half-second vacuum hush with only a muffled sub-bass pulse before debris clatters down; zero speech.",
+        "non_diegetic_music: Minimalist low taiko tension pulse dropping out cleanly during the impact vacuum hush, then slamming back with brass and strings."
+      ],
+      "google_flow_veo3": [
+        "SFX: tense cloth rustle and sharp boot scrape, explosive whoosh and metallic clash, followed by a brief vacuum hush with muffled sub-bass before stone debris hits the ground. Ambient noise: quiet wind in a wide stone courtyard. No dialogue."
+      ],
+      "seedance2_5": [
+        "音效与节奏严格卡点：蓄力时压低至衣料摩擦与踏石声，爆发瞬间锐利破空声与金属震鸣，顿帧刹那声场突然抽空留半秒低频闷响，弹开时碎石滚落回响；无人声对白。"
+      ]
+    },
+    "emotion_acting": {
+      "minimax_h3": [
+        "imperceptibly slow push-in toward an intimate close-up with shallow depth of field; lowers gaze hesitantly, draws a quiet restrained breath, then slowly lifts eyes to meet the camera with a faint sheen of tears while holding a two-second lingering silence",
+        "softly exhales before speaking in a tender, slightly trembling voice, then holds eye contact with lips gently closed as soft background ambience continues"
+      ],
+      "google_flow_veo3": [
+        "Intimate close-up with shallow depth of field and imperceptibly slow push-in; subject lowers eyes hesitantly, fingers tightening gently on the coat cuff, then looks up with quiet vulnerability and holds the gaze in two seconds of silence as warm golden rim light catches stray hair",
+        "Ambient noise: quiet distant rain and soft room tone, letting a natural two-second pause hang after the spoken line"
+      ],
+      "seedance2_5": [
+        "浅景深极慢推近至面部特写：前1.5秒视线微垂克制深呼吸，1.5-3.5秒缓缓抬眼对视、下眼睑微颤聚起水光，末尾留出2秒安静对视余韵，暖色逆光勾勒发丝"
+      ]
+    }
+  }
+}
