@@ -5,6 +5,21 @@ All notable changes to `colab-comfyui-minimax-h3` will be documented in this fil
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.2.0] - 2026-12-17
+
+### Summary
+聚焦 **MiniMax-H3 云端部署与推理流程升级**：将 `H3_PROFILE=auto` GPU 显存自适配体系由双档升级为**三档（L4 / A100-40G / A100-80G）**，为 Colab / 云端 A100-40G 新增专属 **`a100_40g` 黄金高配速跑档**，在不触发 40G OOM 的前提下将文本编码器与视频 VAE 提升至与 80G 满血档同级（原生 INT8 32B + FP16 Video VAE）；本版本不涉及记忆库改动。
+
+### Added
+- **A100-40G 黄金高配速跑档（`scripts/colab_bootstrap.py` / `scripts/comfy_h3_client.py`）**：
+  - `MODEL_PROFILES` 与 `_PROFILE_DEFAULTS` 新增 `a100_40g` 档位（`minimax_h3_ref2va_pruned_int8_convrot` DiT 常驻 HBM2 零 offload + 原生 INT8 `qwen3vl_32b_minimax_h3_int8_convrot` + 无量化 `minimax_h3_video_vae_fp16` + `audio_vae_fp32`）；
+  - `resolve_h3_profile()` 更新为三档自动判定：`VRAM >= 70000 MiB` → `a100_hq`、`35000 <= VRAM < 70000 MiB` → `a100_40g`、`< 35000 MiB` → `l4`，支持通过 `H3_PROFILE=a100_40g` / `40g` / `a100-40g` 显式覆盖；
+  - `resolve_active_models()` 同步支持 `a100_40g` 的环境变量、`h3_profile.json` 读取与磁盘权重自动匹配识别。
+
+### Changed & Fixed
+- **空目录与缺失权重回退加固（`scripts/comfy_h3_client.py`）**：修复当 `H3_PROFILE=a100_40g` 且本地/云端模型目录尚未落盘权重时错误回退为 `a100_hq`（`pruned_bf16`）的边界问题，改为按 `a100_40g -> l4 -> a100_hq` 安全兜底并最终返回 `a40_name`。
+- **H3 部署与推理文档同步（`SKILL.md` / `README.md` / `references/troubleshooting.md` / `examples/prompt_a_bootstrap.example.md`）**：升级至 `v2.2.0` 三档硬件选型矩阵（含 A100-40G 实测峰值 VRAM `~36.9/40 GiB`、热缓存 `124f r2v` `85–100s` 数据）与装机示例参数。
+
 ## [2.1.0] - 2026-12-17
 
 ### Summary

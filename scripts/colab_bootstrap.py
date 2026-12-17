@@ -12,7 +12,7 @@ Colab / 云端 GPU 一键后台部署脚本（0 本机流量，支持 L4/A100 �
     BRIDGE_PORT=7861                 Gradio 双向文件桥本地监听端口
     ENABLE_FL2VA=0                   设为 1 时额外拉取 FL2VA + 8步 LoRA（纯远景空镜）
     SKIP_H3_MODELS=0                 设为 1 时跳过 H3 权重与 ComfyUI（适合 T4 纯 2K 超分）
-    H3_PROFILE=auto                  硬件模型分档：auto（默认，显存>=70GiB 自动启用 a100_hq，否则 l4）| l4 | a100_hq
+    H3_PROFILE=auto                  硬件模型分档：auto（>=70GiB->a100_hq | 35-70GiB->a100_40g | <35GiB->l4）| l4 | a100_40g | a100_hq
     COMFY_EXTRA_ARGS=""              可选透传给 ComfyUI main.py 的额外参数（如 --highvram）
     FETCH_CJK_FONT=1                 设为 1 时自动拉取思源宋体加粗用于真 2K 中文字幕
     BRIDGE_TOKEN=<auto>              文件桥鉴权令牌；未设置时自动随机生成并存入 gradio_bridge_token.txt
@@ -40,11 +40,21 @@ BRIDGE_TOKEN = os.environ.get("BRIDGE_TOKEN") or secrets.token_urlsafe(24)
 
 MODEL_PROFILES = {
     "l4": {
-        "label": "L4/40G 兼容低配档（INT8剪枝DiT + NVFP4文本编码器 + INT8视频VAE）",
+        "label": "L4 兼容低配档（INT8剪枝DiT + NVFP4文本编码器 + INT8视频VAE）",
         "ref2va_unet": "diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors",
         "fl2va_unet": "diffusion_models/minimax_h3_fl2va_pruned_int8_convrot.safetensors",
         "text_encoder": "text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
         "video_vae": "vae/minimax_h3_video_vae_int8_convrot.safetensors",
+        "audio_vae": "vae/minimax_h3_audio_vae_fp32.safetensors",
+        "ref2v_lora": "loras/minimax_h3_ref2v_turbo_4step_v0.1_comfyui_bf16.safetensors",
+        "fl2v_lora": "loras/minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors",
+    },
+    "a100_40g": {
+        "label": "A100-40G 黄金高配速跑档（INT8常驻DiT + 原生INT8 32B文本编码器 + FP16视频VAE）",
+        "ref2va_unet": "diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors",
+        "fl2va_unet": "diffusion_models/minimax_h3_fl2va_pruned_int8_convrot.safetensors",
+        "text_encoder": "text_encoders/qwen3vl_32b_minimax_h3_int8_convrot.safetensors",
+        "video_vae": "vae/minimax_h3_video_vae_fp16.safetensors",
         "audio_vae": "vae/minimax_h3_audio_vae_fp32.safetensors",
         "ref2v_lora": "loras/minimax_h3_ref2v_turbo_4step_v0.1_comfyui_bf16.safetensors",
         "fl2v_lora": "loras/minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors",
@@ -75,16 +85,20 @@ def detect_gpu_vram_mib() -> int:
 
 
 def resolve_h3_profile() -> tuple[str, dict]:
-    """根据环境变量 H3_PROFILE 与 GPU 显存自动决策使用 l4 还是 a100_hq 档位。"""
+    """根据环境变量 H3_PROFILE 与 GPU 显存自动决策使用 l4 / a100_40g / a100_hq 档位。"""
     req = H3_PROFILE_RAW
     if req in ("a100", "hq", "a100_hq", "high"):
         return "a100_hq", MODEL_PROFILES["a100_hq"]
+    if req in ("a100_40g", "40g", "a100-40g"):
+        return "a100_40g", MODEL_PROFILES["a100_40g"]
     if req in ("l4", "low", "compat"):
         return "l4", MODEL_PROFILES["l4"]
     vram_mib = detect_gpu_vram_mib()
-    # A100-80GB (81920 MiB) 自动切换满血高配；L4 (23034 MiB) / A100-40GB 安全走兼容档
+    # >=70GiB (A100-80G): 满血 BF16；35-70GiB (A100-40G): INT8常驻DiT + 原生INT8 32B + FP16 VAE；<35GiB (L4): 兼容低配档
     if vram_mib >= 70000:
         return "a100_hq", MODEL_PROFILES["a100_hq"]
+    if vram_mib >= 35000:
+        return "a100_40g", MODEL_PROFILES["a100_40g"]
     return "l4", MODEL_PROFILES["l4"]
 
 

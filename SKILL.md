@@ -1,10 +1,10 @@
 ---
 name: colab-comfyui-minimax-h3
 description: >-
-  通过 Google Colab MCP（或任意云端 GPU 环境）远程操控 L4/A100 GPU，端到端部署 ComfyUI、MiniMax-H3 音视频生成模型（Ref2VA/FL2VA）、硬件显存自适配双档模型（L4/A100-40G 兼容档与 A100-80G 满血 BF16/INT8/FP16 档）、带 Token 鉴权的高速双向文件传输桥与 realesr-general-x4v3 真 2K 超分流水线的标准化制片技能。支持本地零 GPU 参考视频量化拆解（切镜/光流变速曲线/音频抽空）与分层外挂导演技法记忆库（按需检索、跨平台复用、错题迭代）、低额度云端声明式批跑（高推理仅 2–3 轮、单集总额度直降 75%–90%）、装机/开拍/拆片三段式解耦、轻量子智能体总览质检、零乱码 2K 中文字幕与实体立牌矢量贴印、-16 LUFS 响度均衡交付与算力安全释放。适用于任何支持 Agent Skills 的客户端（Antigravity、Claude Code、Cursor、Codex、Gemini CLI）。
+  通过 Google Colab MCP（或任意云端 GPU 环境）远程操控 L4/A100 GPU，端到端部署 ComfyUI、MiniMax-H3 音视频生成模型（Ref2VA/FL2VA）、硬件显存自适配三档模型（L4 兼容低配档、A100-40G 黄金高配速跑档、A100-80G 满血 BF16 档）、带 Token 鉴权的高速双向文件传输桥与 realesr-general-x4v3 真 2K 超分流水线的标准化制片技能。支持本地零 GPU 参考视频量化拆解（切镜/光流变速曲线/音频抽空）与分层外挂导演技法记忆库（按需检索、跨平台复用、错题迭代）、低额度云端声明式批跑（高推理仅 2–3 轮、单集总额度直降 75%–90%）、装机/开拍/拆片三段式解耦、轻量子智能体总览质检、零乱码 2K 中文字幕与实体立牌矢量贴印、-16 LUFS 响度均衡交付与算力安全释放。适用于任何支持 Agent Skills 的客户端（Antigravity、Claude Code、Cursor、Codex、Gemini CLI）。
 ---
 
-# Colab + ComfyUI + MiniMax-H3 自动化制片技能 (v2.1)
+# Colab + ComfyUI + MiniMax-H3 自动化制片技能 (v2.2)
 
 本技能固化「**参考片量化拆解与导演技法入库（可选）➔ 装机/开拍解耦建桥 ➔ L4/A100 云端一键部署（0 本机流量）➔ 锚点锁定与外挂技法检索写分镜 ➔ 原生 720p 云端声明式批跑与连戏抽帧 ➔ 单张紧凑总览图 + 轻量子智能体质检与错题沉淀 ➔ GPU 真 2K 超分与零乱码字幕/立牌贴印 ➔ 鉴权高速回传校验落盘 ➔ 释放算力**」的端到端制片 SOP，适用于任意原创角色、任意题材（打斗变速、爱情情感文戏、悬疑、商业短片）的多镜头音视频生产。
 
@@ -36,13 +36,14 @@ description: >-
 
 1. **硬件红线（严禁用 T4 跑 H3 DiT）**：
    - MiniMax-H3（50 层 DiT）官方仅支持 `[bfloat16, float32]`，必须使用原生支持硬件 `bfloat16` 且显存 ≥ 22 GiB 的 **NVIDIA L4（推荐，性价比特优）或 A100**，并保持 50 GiB 左右系统内存。
-   - **硬件自适配双档模型（`H3_PROFILE=auto`，v2.1 新增）**：
-     - **L4 / 40G 兼容低配档（`l4`，VRAM < 70 GiB 自动触发）**：`pruned_int8_convrot` DiT（19.53 GiB）+ `qwen3vl_32b_nvfp4_awq`（14.61 GiB）+ `video_vae_int8_convrot`（2.62 GiB），峰值显存 ~22.2/23 GiB，零 OOM 稳跑；
-     - **A100-80G 满血高配档（`a100_hq`，VRAM ≥ 70 GiB 自动触发）**：自动切换原生满血 **`pruned_bf16` DiT**（37.46 GiB，零 INT8 量化误差）+ **`qwen3vl_32b_int8_convrot`**（25.28 GiB，A100 原生 INT8 Tensor Core，告别 `nvfp4` 软件模拟，大幅提升复杂中文分镜与防崩指令遵循度）+ **`video_vae_fp16`**（4.85 GiB，消除暗部与光滑漆面量化色带）+ `audio_vae_fp32`；仍沿用 4 步/8 步 Turbo LoRA（`pruned_bf16` 100% 兼容，无须卸 LoRA 将耗时暴涨 5×），磁盘总占用 ~109 GiB（236 GiB 盘面余量充裕）；`comfy_h3_client.py` 自动匹配云端已装权重并无缝回退。
-     - 可通过环境变量 `H3_PROFILE=l4` 或 `H3_PROFILE=a100_hq` 手动覆盖自动分档；若在 A100-80G 上手动选 `H3_PROFILE=l4` 追求极致速度，装机脚本还会自动为 ComfyUI 追加 `--highvram` 将全模型 58 GiB 常驻显存。
+   - **硬件自适配三档模型（`H3_PROFILE=auto`，v2.2 升级）**：
+     - **L4 兼容低配档（`l4`，VRAM < 35 GiB 自动触发）**：`pruned_int8_convrot` DiT（19.53 GiB）+ `qwen3vl_32b_nvfp4_awq`（14.61 GiB）+ `video_vae_int8_convrot`（2.62 GiB），峰值显存 ~22.2/23 GiB，零 OOM 稳跑；
+     - **A100-40G 黄金高配速跑档（`a100_40g`，35 GiB ≤ VRAM < 70 GiB 自动触发）**：`pruned_int8_convrot` DiT（19.53 GiB，整网常驻 HBM2 零 offload 且调用 Ampere 原生 INT8 Tensor Core 极速推理）+ `qwen3vl_32b_int8_convrot`（25.28 GiB，原生 INT8 硬件加速且控场/遵循度对齐 80G 满血档）+ `video_vae_fp16`（4.85 GiB，无量化 FP16 消除暗部色带）+ `audio_vae_fp32`，单阶段峰值 ~29.3/40.0 GiB 零浪费；
+     - **A100-80G 满血高配档（`a100_hq`，VRAM ≥ 70 GiB 自动触发）**：自动切换原生满血 **`pruned_bf16` DiT**（37.46 GiB，零 INT8 量化误差）+ **`qwen3vl_32b_int8_convrot`**（25.28 GiB）+ **`video_vae_fp16`**（4.85 GiB）+ `audio_vae_fp32`；仍沿用 4 步/8 步 Turbo LoRA（`pruned_bf16` 100% 兼容，无须卸 LoRA 将耗时暴涨 5×），磁盘总占用 ~109 GiB；`comfy_h3_client.py` 自动匹配云端已装权重并无缝回退。
+     - 可通过环境变量 `H3_PROFILE=l4`、`a100_40g` 或 `a100_hq` 手动覆盖自动分档；若在 A100-80G 上手动选 `H3_PROFILE=l4` 追求极致速度，装机脚本还会自动为 ComfyUI 追加 `--highvram` 将全模型 58 GiB 常驻显存。
    - **T4（15 GiB，Turing）** 无硬件 `bf16`：强开 `fp16` 会数值溢出全屏 NaN 炸毁音视频；回退 `fp32` 则极慢且 `720p` 直接 OOM。T4 **仅可用于纯 2K 超分任务**（部署时设置 `SKIP_H3_MODELS=1`，实测约 5–6 fps）。
 2. **0 本机流量云端拉取**：
-   - 39–109 GiB 模型权重（L4 档约 39–60 GiB；A100-80G 满血档约 72–109 GiB）始终由云端 GPU 机房直连 HuggingFace（开启 `HF_XET_HIGH_PERFORMANCE=1`，约 2.5–3.5 分钟拉完，0 本机宽带消耗），避免占用用户网盘或本地中转。
+   - 39–109 GiB 模型权重（L4 档约 39–60 GiB；A100-40G 档约 52–73 GiB；A100-80G 满血档约 72–109 GiB）始终由云端 GPU 机房直连 HuggingFace（开启 `HF_XET_HIGH_PERFORMANCE=1`，约 2.5–3.5 分钟拉完，0 本机宽带消耗），避免占用用户网盘或本地中转。
 3. **非阻塞长任务防 MCP 超时与 WebSocket 断连**：
    - `colab-mcp` 等远程单元格工具单次上限约 180 秒。所有装机、批跑采样、批量 2K 超分均须采用 **后台独立会话进程（`start_new_session=True`）+ 单次定时唤醒查询精简状态文件**，严禁在单元格内死等或高频轮询。
    - **严禁向 Colab Cell `stdout` 打印高清/2K base64 图片或整份 `/object_info` JSON**：大图输出会打爆 Colab WebSocket 导致 MCP 断连；所有图片、视频与大文件一律经鉴权文件桥 `curl` 拉取。
@@ -84,7 +85,7 @@ description: >-
 
 ### 阶段 3：云端一键部署（ComfyUI + H3 + 鉴权文件桥 + 2K 引擎）
 1. 将本技能 `scripts/` 目录部署到云端（如 `/content/h3_skill/scripts/`），以后台独立进程运行 [scripts/colab_bootstrap.py](./scripts/colab_bootstrap.py)（`start_new_session=True`），支持环境变量：
-   - `H3_PROFILE=auto`：默认自动按 GPU 显存分档（VRAM ≥ 70 GiB 自动拉取 **A100-80G 满血高配档** `pruned_bf16` + `qwen3vl_int8_convrot` + `video_vae_fp16`；L4 / 40G 自动走 **L4 兼容低配档**），也可显式设为 `l4` 或 `a100_hq`；
+   - `H3_PROFILE=auto`：默认自动按 GPU 显存分档（VRAM ≥ 70 GiB 走 `a100_hq` 满血 BF16 档；35–70 GiB 走 `a100_40g` 黄金高配速跑档；< 35 GiB 走 `l4` 兼容档），也可显式设为 `l4`、`a100_40g` 或 `a100_hq`；
    - `ENABLE_FL2VA=1`：额外拉取 `FL2VA` 与 8 步 LoRA（纯远景空镜 / 首尾帧过渡；多集连拍建议开启）；
    - `SKIP_H3_MODELS=1`：跳过 H3 权重与 ComfyUI 启动（适用于 T4 纯 2K 超分任务）；
    - `FETCH_CJK_FONT=1`：默认开启，自动拉取思源宋体加粗供真 2K 中文字幕叠加；

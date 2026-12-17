@@ -18,7 +18,7 @@
 2. **后台装机（1 个 Cell，严禁阻塞）**：
    - 优先使用 1 行命令在云端拉取或更新仓库（避免将 5 个脚本源码写入 Cell 消耗额度）：
      `git clone --depth 1 https://github.com/niubiman7/colab-comfyui-minimax-h3.git /content/h3_skill`（若 `/content/h3_skill` 已存在则改为 `git -C /content/h3_skill pull --ff-only`）。
-   - 设置 `H3_PROFILE=auto`（默认按显存自动分档：L4/40G 走低配兼容档，A100-80G 自动走满血高配档 `pruned_bf16` + `qwen3vl_int8_convrot` + `video_vae_fp16`）、`ENABLE_FL2VA=1`（多集连拍建议开启；如全片纯 Ref2VA 可设为 `0`）与 `FETCH_CJK_FONT=1`，通过 `subprocess.Popen(..., start_new_session=True)` 后台运行 `/content/h3_skill/scripts/colab_bootstrap.py`，日志写入 `/content/bootstrap.log`。
+   - 设置 `H3_PROFILE=auto`（默认按显存自动三档分档：L4 <35 GiB 走 `l4` 兼容档；A100-40G 35–70 GiB 走 `a100_40g` 黄金高配速跑档；A100-80G ≥70 GiB 走 `a100_hq` 满血 BF16 档）、`ENABLE_FL2VA=1`（多集连拍建议开启；如全片纯 Ref2VA 可设为 `0`）与 `FETCH_CJK_FONT=1`，通过 `subprocess.Popen(..., start_new_session=True)` 后台运行 `/content/h3_skill/scripts/colab_bootstrap.py`，日志写入 `/content/bootstrap.log`。
    - 仅设 **1 次** 定时唤醒（约 12–15 分钟），中途不要轮询。
 3. **装机校验（1 个 Cell）**：
    - 仅打印 `/content/bootstrap.log` 末尾 30 行，核验 `8188` 端口与文件桥存活状态；未完成则再设 1 次唤醒。

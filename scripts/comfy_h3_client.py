@@ -11,7 +11,7 @@ ComfyUI MiniMax-H3 通用制片提交、轮询质检与连戏锚点提取工具�
     COLAB_H3_ROOT=/content            工作根目录
     COMFY_PORT=8188                   ComfyUI 本地端口
     COMFY_BASE=http://127.0.0.1:8188  ComfyUI 完整服务地址
-    H3_PROFILE=auto                   硬件分档（auto/l4/a100_hq）；auto 自动按 h3_profile.json 及本地已安装权重优先命中高配 BF16/INT8/FP16
+    H3_PROFILE=auto                   硬件分档（auto/l4/a100_40g/a100_hq）；auto 自动按 h3_profile.json 及本地已安装权重优先匹配
 """
 import json
 import os
@@ -41,6 +41,15 @@ _PROFILE_DEFAULTS = {
         "ref2v_lora": "minimax_h3_ref2v_turbo_4step_v0.1_comfyui_bf16.safetensors",
         "fl2v_lora": "minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors",
     },
+    "a100_40g": {
+        "ref2va_unet": "minimax_h3_ref2va_pruned_int8_convrot.safetensors",
+        "fl2va_unet": "minimax_h3_fl2va_pruned_int8_convrot.safetensors",
+        "text_encoder": "qwen3vl_32b_minimax_h3_int8_convrot.safetensors",
+        "video_vae": "minimax_h3_video_vae_fp16.safetensors",
+        "audio_vae": "minimax_h3_audio_vae_fp32.safetensors",
+        "ref2v_lora": "minimax_h3_ref2v_turbo_4step_v0.1_comfyui_bf16.safetensors",
+        "fl2v_lora": "minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors",
+    },
     "a100_hq": {
         "ref2va_unet": "minimax_h3_ref2va_pruned_bf16.safetensors",
         "fl2va_unet": "minimax_h3_fl2va_pruned_bf16.safetensors",
@@ -58,13 +67,16 @@ def resolve_active_models() -> dict:
     env_prof = os.environ.get("H3_PROFILE", "").strip().lower()
     if env_prof in ("a100", "hq", "a100_hq", "high"):
         preferred = "a100_hq"
+    elif env_prof in ("a100_40g", "40g", "a100-40g"):
+        preferred = "a100_40g"
     elif env_prof in ("l4", "low", "compat"):
         preferred = "l4"
     elif os.path.isfile(PROFILE_META_FILE):
         try:
             with open(PROFILE_META_FILE, "r", encoding="utf-8") as mf:
                 meta = json.load(mf)
-            preferred = "a100_hq" if meta.get("profile") == "a100_hq" else "l4"
+            raw_meta_prof = meta.get("profile", "auto")
+            preferred = raw_meta_prof if raw_meta_prof in _PROFILE_DEFAULTS else "auto"
         except Exception:
             preferred = "auto"
     else:
@@ -72,13 +84,33 @@ def resolve_active_models() -> dict:
 
     def _pick(subdir: str, key: str) -> str:
         hq_name = _PROFILE_DEFAULTS["a100_hq"][key]
+        a40_name = _PROFILE_DEFAULTS["a100_40g"][key]
         l4_name = _PROFILE_DEFAULTS["l4"][key]
         hq_exists = os.path.exists(os.path.join(COMFY_MODELS, subdir, hq_name))
+        a40_exists = os.path.exists(os.path.join(COMFY_MODELS, subdir, a40_name))
         l4_exists = os.path.exists(os.path.join(COMFY_MODELS, subdir, l4_name))
         if preferred == "l4":
-            return l4_name if (l4_exists or not hq_exists) else hq_name
-        # a100_hq 或 auto：磁盘存在满血高配权重则优先选用，否则无缝回退 L4 兼容权重
-        return hq_name if hq_exists else l4_name
+            if l4_exists:
+                return l4_name
+            if a40_exists:
+                return a40_name
+            if hq_exists:
+                return hq_name
+            return l4_name
+        if preferred == "a100_40g":
+            if a40_exists:
+                return a40_name
+            if l4_exists:
+                return l4_name
+            if hq_exists:
+                return hq_name
+            return a40_name
+        # a100_hq 或 auto：按磁盘已安装的最高配权重优先命中，无缝兜底回退
+        if hq_exists:
+            return hq_name
+        if a40_exists:
+            return a40_name
+        return l4_name
 
     resolved = {
         "ref2va_unet": _pick("diffusion_models", "ref2va_unet"),
@@ -89,9 +121,15 @@ def resolve_active_models() -> dict:
         "ref2v_lora": _pick("loras", "ref2v_lora"),
         "fl2v_lora": _pick("loras", "fl2v_lora"),
     }
-    resolved["profile"] = (
-        "a100_hq" if resolved["ref2va_unet"] == _PROFILE_DEFAULTS["a100_hq"]["ref2va_unet"] else "l4"
-    )
+    if resolved["ref2va_unet"] == _PROFILE_DEFAULTS["a100_hq"]["ref2va_unet"]:
+        resolved["profile"] = "a100_hq"
+    elif (
+        resolved["text_encoder"] == _PROFILE_DEFAULTS["a100_40g"]["text_encoder"]
+        or resolved["video_vae"] == _PROFILE_DEFAULTS["a100_40g"]["video_vae"]
+    ):
+        resolved["profile"] = "a100_40g"
+    else:
+        resolved["profile"] = "l4"
     return resolved
 
 

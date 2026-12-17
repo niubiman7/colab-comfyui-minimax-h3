@@ -1,6 +1,6 @@
 # Colab + ComfyUI + MiniMax-H3 自动化 AI 视频制片技能 (`colab-comfyui-minimax-h3`)
 
-![Version](https://img.shields.io/badge/Version-v2.1.0-brightgreen.svg)
+![Version](https://img.shields.io/badge/Version-v2.2.0-brightgreen.svg)
 ![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)
 ![Agent Skills](https://img.shields.io/badge/Agent_Skills-Compatible-blue.svg)
 ![Model](https://img.shields.io/badge/Model-MiniMax--H3-orange.svg)
@@ -28,7 +28,7 @@
 - **单一真相源 · 跨平台协同（v2.0 新增）**：记忆库与短语词典同时内置 **MiniMax H3 / Google Flow (Veo 3.1 & Omni) / Seedance 2.5** 原生合规写法，联动提示词技能后，喂一次参考片即可全平台共用审美与避坑经验。
 - **低额度云端批跑引擎（v1.1+）**：通过声明式 `shots.json` + [scripts/batch_produce.py](./scripts/batch_produce.py) 在云端后台无人值守跑完全集分镜、自动抽连戏帧并拼成 1 张清晰总览质检图（默认 `<= 700 KB`，单格 480px），配合一次性轻量子智能体审图与 `--only` 精准重拍，将单集 6 镜 30s 成片的大模型交互从 ~80+ 次压至约 15–20 轮（高推理仅 2–3 轮，单集额度消耗直降 75%–90%）。
 - **三段式会话解耦（v2.0）**：拆片学习（模板 C）、独立装机（模板 A）与单集批跑（模板 B）彻底解耦，确保拆片大图、60 GiB 装机日志与历史高清图均不污染日常拍片上下文。
-- **硬件显存自适配双档模型（v2.1 新增）**：支持 `H3_PROFILE=auto` 按显存自动分档——L4 / A100-40G 自动走兼容低配档，**A100-80G 自动切换满血高配档**（无量化 `pruned_bf16` DiT + 原生 INT8 `qwen3vl_32b_int8_convrot` + `video_vae_fp16`，消除量化色带并大幅提升中文长分镜遵循度）；在 A100-80G 上手动指定 `H3_PROFILE=l4` 时还可自动追加 `--highvram` 全模型常驻显存极速跑。
+- **硬件显存自适配三档模型（v2.2 升级）**：支持 `H3_PROFILE=auto` 按 GPU 显存自动分档——**L4（`< 35 GiB`）** 走 `l4` 兼容低配档；**A100-40G（`35–70 GiB`）** 自动启用专属 **`a100_40g` 黄金高配速跑档**（`pruned_int8_convrot` DiT 常驻 HBM2 零 offload + 原生 INT8 `qwen3vl_32b_int8_convrot` + 无量化 `video_vae_fp16`，实测 124f 热缓存仅 `~85–100s`）；**A100-80G（`≥ 70 GiB`）** 自动启用 **`a100_hq` 满血 BF16 档**（无量化 `pruned_bf16` DiT + 原生 INT8 32B + `video_vae_fp16`）；在 A100-80G 上手动指定 `H3_PROFILE=l4` 时还会自动追加 `--highvram` 实现全模型常驻显存极速跑。
 - **0 本机宽带消耗一键部署**：云端机房直连 HuggingFace（`HF_XET_HIGH_PERFORMANCE=1`），约 2.5–3.5 分钟完成 ComfyUI、MiniMax-H3 与 `realesr-general-x4v3` 2K 超分引擎部署，拒绝占用个人网盘。
 - **鉴权高速双向传输桥**：内置基于 `gradio.live` + FastAPI 的高速传输桥（`0.6–4.6 MB/s`），默认生成随机 `X-Bridge-Token` 鉴权并强制 `WORK_ROOT` 路径沙箱防穿越。
 - **跨镜头 100% 连戏与真 2K 零乱码交付**：固化三视图无字裁切、局部定点换装、180° 轴线锁定、FP16 `realesr-general-x4v3` 真 2K 超分（L4 实测 `5.4 fps`）、思源宋体加粗字幕与 **OpenCV Sobel 逐帧平滑跟踪矢量立牌贴印**。
@@ -82,8 +82,9 @@
 
 | GPU 型号 | 显存 / 系统内存 | 原生 `bf16` | MiniMax-H3 `Ref2VA` (`1280×736`, 4 步) | `realesr-general-x4v3` 真 2K 超分 | 推荐用途 |
 | :--- | :--- | :---: | :--- | :--- | :--- |
-| **NVIDIA L4** | `23 GiB` / `52 GiB` | ✅ | **日常性价比首选（自动走 `H3_PROFILE=l4` 兼容档）**：`pruned_int8_convrot` + `nvfp4_awq` + `vae_int8`；5s≈3.5分、7s≈6分（峰值 22.2 GiB，零 OOM） | **`5.3–5.6 fps`**（占 1.5 GiB） | 全流程主力生产 |
-| **NVIDIA A100-80G** | `80 GiB` / `167 GiB` | ✅ | **画质满血首选（自动走 `H3_PROFILE=a100_hq` 高配档）**：`pruned_bf16` + `qwen3vl_32b_int8_convrot` + `video_vae_fp16`；若显式设 `H3_PROFILE=l4` 则自动加 `--highvram` 极速跑（124f `r2v` 实测 ~1.5 分；注：A100-40G 因显存 <70 GiB 自动走 `l4` 档防 OOM） | **`10–12+ fps`**（`batch_size=4~8`） | 提质提速 / 连拍首选 |
+| **NVIDIA L4** | `23 GiB` / `52 GiB` | ✅ | **日常性价比主力（自动走 `H3_PROFILE=l4` 兼容档）**：`pruned_int8_convrot` + `nvfp4_awq` + `vae_int8`；5s≈3.5分、7s≈6分（峰值 22.2 GiB，零 OOM） | **`5.3–5.6 fps`**（占 1.5 GiB） | 日常性价比主力 |
+| **NVIDIA A100-40G** | `40 GiB` / `83 GiB` | ✅ | **40G 黄金高配速跑档（自动走 `H3_PROFILE=a100_40g`）**：`pruned_int8_convrot` DiT（常驻 HBM2 零 offload）+ `qwen3vl_32b_int8_convrot`（原生 INT8）+ `video_vae_fp16`（消色带）；实测峰值 ~36.9/40 GiB、热缓存 124f 仅 **85–100s（~1.5 分/镜）** | **`10–12+ fps`**（`batch_size=8`） | 40G 兼顾速度与控场首选 |
+| **NVIDIA A100-80G** | `80 GiB` / `167 GiB` | ✅ | **画质满血首选（自动走 `H3_PROFILE=a100_hq` 高配档）**：`pruned_bf16` + `qwen3vl_32b_int8_convrot` + `video_vae_fp16`；若显式设 `H3_PROFILE=l4` 则自动加 `--highvram` 极速跑（124f `r2v` 实测 ~1.5 分） | **`10–12+ fps`**（`batch_size=4~8`） | 80G 满血画质/连拍首选 |
 | **Tesla T4** | `15 GiB` / `50 GiB` | ❌ | **禁止跑 H3**（无硬件 `bf16`，强开 `fp16` 会全屏 NaN，`fp32` 会 OOM） | **`5.0–6.2 fps`**（占 1.0 GiB） | 设 `SKIP_H3_MODELS=1` 专跑 2K 超分 |
 
 ---
@@ -144,7 +145,7 @@ uv tool install git+https://github.com/googlecolab/colab-mcp
 
 ```text
 colab-comfyui-minimax-h3/
-├── SKILL.md                               # 核心标准化制片技能入口（v2.1 含双档硬件适配、拆片学习与批跑 SOP）
+├── SKILL.md                               # 核心标准化制片技能入口（v2.2 含三档硬件适配、拆片学习与批跑 SOP）
 ├── README.md                              # 开源项目说明、设计理念与多端安装手册
 ├── CHANGELOG.md                           # 版本更新日志
 ├── LICENSE                                # MIT 开源协议
@@ -188,8 +189,11 @@ colab-comfyui-minimax-h3/
 
 ### 1. 云端自定义环境变量部署
 ```bash
-# 例：默认自动分档（L4/A100-40G 走兼容档；A100-80G 自动走满血高配档）
+# 例：默认自动三档分档（L4 走 l4 兼容档；A100-40G 走 a100_40g 黄金速跑档；A100-80G 走 a100_hq 满血档）
 H3_PROFILE=auto ENABLE_FL2VA=1 python scripts/colab_bootstrap.py
+
+# 例：显式指定 A100-40G 黄金高配速跑档
+H3_PROFILE=a100_40g ENABLE_FL2VA=1 python scripts/colab_bootstrap.py
 
 # 例：在 A100-80G 上强制指定 L4 兼容极速档（自动附加 --highvram 全模型常驻显存）
 H3_PROFILE=l4 ENABLE_FL2VA=1 python scripts/colab_bootstrap.py
