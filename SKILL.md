@@ -1,10 +1,10 @@
 ---
 name: colab-comfyui-minimax-h3
 description: >-
-  通过 Google Colab MCP（或任意云端 GPU 环境）远程操控 L4/A100 GPU，端到端部署 ComfyUI、MiniMax-H3 音视频生成模型（Ref2VA/FL2VA）、带 Token 鉴权的高速双向文件传输桥与 realesr-general-x4v3 真 2K 超分流水线的标准化制片技能。支持本地零 GPU 参考视频量化拆解（切镜/光流变速曲线/音频抽空）与分层外挂导演技法记忆库（按需检索、跨平台复用、错题迭代）、低额度云端声明式批跑（高推理仅 2–3 轮、单集总额度直降 75%–90%）、装机/开拍/拆片三段式解耦、轻量子智能体总览质检、零乱码 2K 中文字幕与实体立牌矢量贴印、-16 LUFS 响度均衡交付与算力安全释放。适用于任何支持 Agent Skills 的客户端（Antigravity、Claude Code、Cursor、Codex、Gemini CLI）。
+  通过 Google Colab MCP（或任意云端 GPU 环境）远程操控 L4/A100 GPU，端到端部署 ComfyUI、MiniMax-H3 音视频生成模型（Ref2VA/FL2VA）、硬件显存自适配双档模型（L4/A100-40G 兼容档与 A100-80G 满血 BF16/INT8/FP16 档）、带 Token 鉴权的高速双向文件传输桥与 realesr-general-x4v3 真 2K 超分流水线的标准化制片技能。支持本地零 GPU 参考视频量化拆解（切镜/光流变速曲线/音频抽空）与分层外挂导演技法记忆库（按需检索、跨平台复用、错题迭代）、低额度云端声明式批跑（高推理仅 2–3 轮、单集总额度直降 75%–90%）、装机/开拍/拆片三段式解耦、轻量子智能体总览质检、零乱码 2K 中文字幕与实体立牌矢量贴印、-16 LUFS 响度均衡交付与算力安全释放。适用于任何支持 Agent Skills 的客户端（Antigravity、Claude Code、Cursor、Codex、Gemini CLI）。
 ---
 
-# Colab + ComfyUI + MiniMax-H3 自动化制片技能 (v2.0)
+# Colab + ComfyUI + MiniMax-H3 自动化制片技能 (v2.1)
 
 本技能固化「**参考片量化拆解与导演技法入库（可选）➔ 装机/开拍解耦建桥 ➔ L4/A100 云端一键部署（0 本机流量）➔ 锚点锁定与外挂技法检索写分镜 ➔ 原生 720p 云端声明式批跑与连戏抽帧 ➔ 单张紧凑总览图 + 轻量子智能体质检与错题沉淀 ➔ GPU 真 2K 超分与零乱码字幕/立牌贴印 ➔ 鉴权高速回传校验落盘 ➔ 释放算力**」的端到端制片 SOP，适用于任意原创角色、任意题材（打斗变速、爱情情感文戏、悬疑、商业短片）的多镜头音视频生产。
 
@@ -36,9 +36,13 @@ description: >-
 
 1. **硬件红线（严禁用 T4 跑 H3 DiT）**：
    - MiniMax-H3（50 层 DiT）官方仅支持 `[bfloat16, float32]`，必须使用原生支持硬件 `bfloat16` 且显存 ≥ 22 GiB 的 **NVIDIA L4（推荐，性价比特优）或 A100**，并保持 50 GiB 左右系统内存。
+   - **硬件自适配双档模型（`H3_PROFILE=auto`，v2.1 新增）**：
+     - **L4 / 40G 兼容低配档（`l4`，VRAM < 70 GiB 自动触发）**：`pruned_int8_convrot` DiT（19.53 GiB）+ `qwen3vl_32b_nvfp4_awq`（14.61 GiB）+ `video_vae_int8_convrot`（2.62 GiB），峰值显存 ~22.2/23 GiB，零 OOM 稳跑；
+     - **A100-80G 满血高配档（`a100_hq`，VRAM ≥ 70 GiB 自动触发）**：自动切换原生满血 **`pruned_bf16` DiT**（37.46 GiB，零 INT8 量化误差）+ **`qwen3vl_32b_int8_convrot`**（25.28 GiB，A100 原生 INT8 Tensor Core，告别 `nvfp4` 软件模拟，大幅提升复杂中文分镜与防崩指令遵循度）+ **`video_vae_fp16`**（4.85 GiB，消除暗部与光滑漆面量化色带）+ `audio_vae_fp32`；仍沿用 4 步/8 步 Turbo LoRA（`pruned_bf16` 100% 兼容，无须卸 LoRA 将耗时暴涨 5×），磁盘总占用 ~109 GiB（236 GiB 盘面余量充裕）；`comfy_h3_client.py` 自动匹配云端已装权重并无缝回退。
+     - 可通过环境变量 `H3_PROFILE=l4` 或 `H3_PROFILE=a100_hq` 手动覆盖自动分档；若在 A100-80G 上手动选 `H3_PROFILE=l4` 追求极致速度，装机脚本还会自动为 ComfyUI 追加 `--highvram` 将全模型 58 GiB 常驻显存。
    - **T4（15 GiB，Turing）** 无硬件 `bf16`：强开 `fp16` 会数值溢出全屏 NaN 炸毁音视频；回退 `fp32` 则极慢且 `720p` 直接 OOM。T4 **仅可用于纯 2K 超分任务**（部署时设置 `SKIP_H3_MODELS=1`，实测约 5–6 fps）。
 2. **0 本机流量云端拉取**：
-   - 39–60 GiB 模型权重始终由云端 GPU 机房直连 HuggingFace（开启 `HF_XET_HIGH_PERFORMANCE=1`，约 2.5–3.5 分钟拉完，0 本机宽带消耗），避免占用用户网盘或本地中转。
+   - 39–109 GiB 模型权重（L4 档约 39–60 GiB；A100-80G 满血档约 72–109 GiB）始终由云端 GPU 机房直连 HuggingFace（开启 `HF_XET_HIGH_PERFORMANCE=1`，约 2.5–3.5 分钟拉完，0 本机宽带消耗），避免占用用户网盘或本地中转。
 3. **非阻塞长任务防 MCP 超时与 WebSocket 断连**：
    - `colab-mcp` 等远程单元格工具单次上限约 180 秒。所有装机、批跑采样、批量 2K 超分均须采用 **后台独立会话进程（`start_new_session=True`）+ 单次定时唤醒查询精简状态文件**，严禁在单元格内死等或高频轮询。
    - **严禁向 Colab Cell `stdout` 打印高清/2K base64 图片或整份 `/object_info` JSON**：大图输出会打爆 Colab WebSocket 导致 MCP 断连；所有图片、视频与大文件一律经鉴权文件桥 `curl` 拉取。
@@ -48,8 +52,9 @@ description: >-
    - **模型分档协同**：高推理模型仅用于编写全集分镜提示词 JSON；装机、批跑调度、2K 超分与回传等机械步骤推荐切换至轻量/标准档模型。
 5. **必须先肉眼质检、再超分交付（主对话零图片污染）**：
    - 严禁盲信 `status=done` 直接合片。单镜调试可抽 2×2 拼图验收；**批跑多镜时，优先将单张总览质检图（默认 ≤ 700 KB，单格 480px；视觉 Token 按像素瓦片计费而非文件字节数）委托给一次性轻量（Flash）只读子智能体**，按结构化质检清单审图并仅返回逐镜 `PASS/FAIL` 文字结论，避免高清图片常驻主对话上下文导致 Prompt Cache 失效后的高额重算。
-6. **成本与停机守则**：
-   - 全部交付物逐字节校验落盘本机后，主动提醒用户当前 GPU 运行时仍在计费；用户确认停机时立即执行 `from google.colab import runtime; runtime.unassign()`（或关闭云端实例）释放算力。
+6. **成本、流水线零空转与停机守则**：
+   - **跨幕/跨集零空转并行**：本机大视频回传下载、`flash` 只读子智能体审图、以及本机 `ffmpeg` 无损合流/`ffprobe` 校验期间，云端 GPU 处于完全空闲状态。只要下一幕（或下一集）的前置锚点与 `shots.json` 已经就位、不依赖当前正在复核的产物，**应立即并行提交云端下一幕批跑任务，再同步等待本机合流/回传与质检**，彻底榨干计费算力、消除空窗。
+   - **停机释放**：全部交付物逐字节校验落盘本机后，主动提醒用户当前 GPU 运行时仍在计费；用户确认停机时立即执行 `from google.colab import runtime; runtime.unassign()`（或关闭云端实例）释放算力。
 
 ---
 
@@ -79,10 +84,11 @@ description: >-
 
 ### 阶段 3：云端一键部署（ComfyUI + H3 + 鉴权文件桥 + 2K 引擎）
 1. 将本技能 `scripts/` 目录部署到云端（如 `/content/h3_skill/scripts/`），以后台独立进程运行 [scripts/colab_bootstrap.py](./scripts/colab_bootstrap.py)（`start_new_session=True`），支持环境变量：
+   - `H3_PROFILE=auto`：默认自动按 GPU 显存分档（VRAM ≥ 70 GiB 自动拉取 **A100-80G 满血高配档** `pruned_bf16` + `qwen3vl_int8_convrot` + `video_vae_fp16`；L4 / 40G 自动走 **L4 兼容低配档**），也可显式设为 `l4` 或 `a100_hq`；
    - `ENABLE_FL2VA=1`：额外拉取 `FL2VA` 与 8 步 LoRA（纯远景空镜 / 首尾帧过渡；多集连拍建议开启）；
-   - `SKIP_H3_MODELS=1`：跳过 39 GiB H3 权重与 ComfyUI 启动（适用于 T4 纯 2K 超分任务）；
+   - `SKIP_H3_MODELS=1`：跳过 H3 权重与 ComfyUI 启动（适用于 T4 纯 2K 超分任务）；
    - `FETCH_CJK_FONT=1`：默认开启，自动拉取思源宋体加粗供真 2K 中文字幕叠加；
-   - `COMFY_PORT` / `BRIDGE_PORT` / `BRIDGE_TOKEN`：可选覆盖默认端口（`8188`/`7861`）与随机鉴权令牌。
+   - `COMFY_PORT` / `BRIDGE_PORT` / `BRIDGE_TOKEN` / `COMFY_EXTRA_ARGS`：可选覆盖默认端口（`8188`/`7861`）、随机鉴权令牌与 ComfyUI 启动参数。
 2. 预计 **2.5～3.5 分钟**（开启 `ENABLE_FL2VA=1` 约 **5～8 分钟**）完成装机与 `gradio.live` 双向高速文件桥启动（默认生成随机令牌存入 `{WORK_ROOT}/gradio_bridge_token.txt` 并开启 `WORK_ROOT` 路径沙箱）。仅设 **1 次** 定时唤醒，确认日志末尾输出 `BOOTSTRAP_COMPLETE ... | BRIDGE=<URL> | TOKEN_FILE=<PATH>` 后在 Cell 内读取令牌。
 3. 通过本机 `curl`（Windows PowerShell 使用 `curl.exe`）携带 `X-Bridge-Token` 将定妆锚点图批量上传至 `{WORK_ROOT}/ComfyUI/input/`：
    ```bash

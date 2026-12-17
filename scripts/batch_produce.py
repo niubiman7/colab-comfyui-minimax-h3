@@ -447,7 +447,7 @@ def main() -> None:
     parser.add_argument("--prefix", default="", help="Override output filename prefix (defaults to project/stem)")
     parser.add_argument("--only", default="", help="Comma-separated 1-based indices or shot IDs to run/retake")
     parser.add_argument("--seed-offset", type=int, default=0, help="Integer offset added to each targeted shot seed")
-    parser.add_argument("--poll-interval", type=int, default=10, help="ComfyUI /history poll interval in seconds")
+    parser.add_argument("--poll-interval", type=int, default=3, help="ComfyUI /history poll interval in seconds")
     parser.add_argument("--shot-timeout", type=int, default=1200, help="Max wait per shot in seconds")
     parser.add_argument("--overview-max-kb", type=int, default=700, help="Target max size of overview sheet in KB")
     parser.add_argument("--dry-run", action="store_true", help="Validate shots.json and print execution plan only")

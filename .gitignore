@@ -26,6 +26,7 @@ _analysis/
 .env.*
 *token*.txt
 colab_state.json
+h3_profile.json
 *_status.json
 gradio_bridge_url.txt
 last_pid.txt

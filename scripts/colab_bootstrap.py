@@ -11,12 +11,16 @@ Colab / 云端 GPU 一键后台部署脚本（0 本机流量，支持 L4/A100 �
     COMFY_PORT=8188                  ComfyUI 监听端口（仅绑定 127.0.0.1）
     BRIDGE_PORT=7861                 Gradio 双向文件桥本地监听端口
     ENABLE_FL2VA=0                   设为 1 时额外拉取 FL2VA + 8步 LoRA（纯远景空镜）
-    SKIP_H3_MODELS=0                 设为 1 时跳过 39 GiB H3 权重与 ComfyUI（适合 T4 纯 2K 超分）
+    SKIP_H3_MODELS=0                 设为 1 时跳过 H3 权重与 ComfyUI（适合 T4 纯 2K 超分）
+    H3_PROFILE=auto                  硬件模型分档：auto（默认，显存>=70GiB 自动启用 a100_hq，否则 l4）| l4 | a100_hq
+    COMFY_EXTRA_ARGS=""              可选透传给 ComfyUI main.py 的额外参数（如 --highvram）
     FETCH_CJK_FONT=1                 设为 1 时自动拉取思源宋体加粗用于真 2K 中文字幕
     BRIDGE_TOKEN=<auto>              文件桥鉴权令牌；未设置时自动随机生成并存入 gradio_bridge_token.txt
 """
+import json
 import os
 import secrets
+import shlex
 import subprocess
 import sys
 import time
@@ -30,7 +34,58 @@ BRIDGE_PORT = int(os.environ.get("BRIDGE_PORT", "7861"))
 ENABLE_FL2VA = os.environ.get("ENABLE_FL2VA", "0") == "1"
 SKIP_H3_MODELS = os.environ.get("SKIP_H3_MODELS", "0") == "1"
 FETCH_CJK_FONT = os.environ.get("FETCH_CJK_FONT", "1") == "1"
+H3_PROFILE_RAW = os.environ.get("H3_PROFILE", "auto").strip().lower()
+COMFY_EXTRA_ARGS = os.environ.get("COMFY_EXTRA_ARGS", "").strip()
 BRIDGE_TOKEN = os.environ.get("BRIDGE_TOKEN") or secrets.token_urlsafe(24)
+
+MODEL_PROFILES = {
+    "l4": {
+        "label": "L4/40G 兼容低配档（INT8剪枝DiT + NVFP4文本编码器 + INT8视频VAE）",
+        "ref2va_unet": "diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors",
+        "fl2va_unet": "diffusion_models/minimax_h3_fl2va_pruned_int8_convrot.safetensors",
+        "text_encoder": "text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+        "video_vae": "vae/minimax_h3_video_vae_int8_convrot.safetensors",
+        "audio_vae": "vae/minimax_h3_audio_vae_fp32.safetensors",
+        "ref2v_lora": "loras/minimax_h3_ref2v_turbo_4step_v0.1_comfyui_bf16.safetensors",
+        "fl2v_lora": "loras/minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors",
+    },
+    "a100_hq": {
+        "label": "A100-80G 满血高配档（BF16无量化DiT + 原生INT8文本编码器 + FP16视频VAE）",
+        "ref2va_unet": "diffusion_models/minimax_h3_ref2va_pruned_bf16.safetensors",
+        "fl2va_unet": "diffusion_models/minimax_h3_fl2va_pruned_bf16.safetensors",
+        "text_encoder": "text_encoders/qwen3vl_32b_minimax_h3_int8_convrot.safetensors",
+        "video_vae": "vae/minimax_h3_video_vae_fp16.safetensors",
+        "audio_vae": "vae/minimax_h3_audio_vae_fp32.safetensors",
+        "ref2v_lora": "loras/minimax_h3_ref2v_turbo_4step_v0.1_comfyui_bf16.safetensors",
+        "fl2v_lora": "loras/minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors",
+    },
+}
+
+
+def detect_gpu_vram_mib() -> int:
+    """读取首张 GPU 总显存（MiB），检测失败时返回 0。"""
+    raw = subprocess.getoutput(
+        "nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits"
+    ).strip()
+    first = raw.splitlines()[0].strip() if raw else ""
+    try:
+        return int(float(first))
+    except ValueError:
+        return 0
+
+
+def resolve_h3_profile() -> tuple[str, dict]:
+    """根据环境变量 H3_PROFILE 与 GPU 显存自动决策使用 l4 还是 a100_hq 档位。"""
+    req = H3_PROFILE_RAW
+    if req in ("a100", "hq", "a100_hq", "high"):
+        return "a100_hq", MODEL_PROFILES["a100_hq"]
+    if req in ("l4", "low", "compat"):
+        return "l4", MODEL_PROFILES["l4"]
+    vram_mib = detect_gpu_vram_mib()
+    # A100-80GB (81920 MiB) 自动切换满血高配；L4 (23034 MiB) / A100-40GB 安全走兼容档
+    if vram_mib >= 70000:
+        return "a100_hq", MODEL_PROFILES["a100_hq"]
+    return "l4", MODEL_PROFILES["l4"]
 
 
 def check_gpu_compatibility():
@@ -247,23 +302,24 @@ while True:
     )
 
     if not SKIP_H3_MODELS:
-        print("[4/5] Downloading MiniMax-H3 models (cloud-to-cloud, 0 local traffic)...", flush=True)
+        profile_name, prof = resolve_h3_profile()
+        print(f"[4/5] Downloading MiniMax-H3 models [profile={profile_name}: {prof['label']}]...", flush=True)
         from huggingface_hub import hf_hub_download
 
         repo = "Comfy-Org/MiniMax-H3"
         model_base = os.path.join(comfy_dir, "models")
         hf_cache = os.path.join(WORK_ROOT, "hf_cache")
         files = [
-            ("diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors", f"{model_base}/diffusion_models"),
-            ("vae/minimax_h3_video_vae_int8_convrot.safetensors", f"{model_base}/vae"),
-            ("vae/minimax_h3_audio_vae_fp32.safetensors", f"{model_base}/vae"),
-            ("loras/minimax_h3_ref2v_turbo_4step_v0.1_comfyui_bf16.safetensors", f"{model_base}/loras"),
-            ("text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors", f"{model_base}/text_encoders"),
+            (prof["ref2va_unet"], f"{model_base}/diffusion_models"),
+            (prof["video_vae"], f"{model_base}/vae"),
+            (prof["audio_vae"], f"{model_base}/vae"),
+            (prof["ref2v_lora"], f"{model_base}/loras"),
+            (prof["text_encoder"], f"{model_base}/text_encoders"),
         ]
         if ENABLE_FL2VA:
             files.extend([
-                ("diffusion_models/minimax_h3_fl2va_pruned_int8_convrot.safetensors", f"{model_base}/diffusion_models"),
-                ("loras/minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors", f"{model_base}/loras"),
+                (prof["fl2va_unet"], f"{model_base}/diffusion_models"),
+                (prof["fl2v_lora"], f"{model_base}/loras"),
             ])
 
         for rel, out_dir in files:
@@ -277,13 +333,38 @@ while True:
             os.symlink(os.path.abspath(p), dst)
             print(f"  DONE {fname} ({os.path.getsize(dst) / 1024**3:.2f} GiB) in {time.time() - ts:.1f}s", flush=True)
 
-        print("[5/5] Launching ComfyUI (native bf16 on L4/A100)...", flush=True)
+        profile_meta_path = os.path.join(WORK_ROOT, "h3_profile.json")
+        profile_meta = {
+            "profile": profile_name,
+            "label": prof["label"],
+            "vram_mib": detect_gpu_vram_mib(),
+            "enable_fl2va": ENABLE_FL2VA,
+            "models": {
+                "ref2va_unet": os.path.basename(prof["ref2va_unet"]),
+                "fl2va_unet": os.path.basename(prof["fl2va_unet"]),
+                "text_encoder": os.path.basename(prof["text_encoder"]),
+                "video_vae": os.path.basename(prof["video_vae"]),
+                "audio_vae": os.path.basename(prof["audio_vae"]),
+                "ref2v_lora": os.path.basename(prof["ref2v_lora"]),
+                "fl2v_lora": os.path.basename(prof["fl2v_lora"]),
+            },
+        }
+        with open(profile_meta_path, "w", encoding="utf-8") as pf:
+            json.dump(profile_meta, pf, ensure_ascii=False, indent=2)
+
+        print(f"[5/5] Launching ComfyUI (native bf16, profile={profile_name})...", flush=True)
         comfy_main = os.path.join(comfy_dir, "main.py")
         comfy_log = os.path.join(WORK_ROOT, "comfyui.log")
         subprocess.run(["pkill", "-f", comfy_main], stderr=subprocess.DEVNULL)
         time.sleep(1)
+        comfy_cmd = [sys.executable, comfy_main, "--listen", "127.0.0.1", "--port", str(COMFY_PORT)]
+        if COMFY_EXTRA_ARGS:
+            comfy_cmd.extend(shlex.split(COMFY_EXTRA_ARGS))
+        elif profile_name == "l4" and detect_gpu_vram_mib() >= 70000:
+            # 若用户在 A100-80G 上手动指定 l4 极速低配档，58G 全模型可直接常驻显存
+            comfy_cmd.append("--highvram")
         subprocess.Popen(
-            [sys.executable, comfy_main, "--listen", "127.0.0.1", "--port", str(COMFY_PORT)],
+            comfy_cmd,
             cwd=comfy_dir,
             stdout=open(comfy_log, "w", encoding="utf-8"),
             stderr=subprocess.STDOUT,

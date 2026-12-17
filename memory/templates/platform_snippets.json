@@ -1,6 +1,6 @@
 {
-  "version": "1.0",
-  "updated_at": "2026-12-09",
+  "version": "1.2",
+  "updated_at": "2026-12-15",
   "dimensions": {
     "speed_ramp": {
       "minimax_h3": [
@@ -64,6 +64,71 @@
       ],
       "seedance2_5": [
         "浅景深极慢推近至面部特写：前1.5秒视线微垂克制深呼吸，1.5-3.5秒缓缓抬眼对视、下眼睑微颤聚起水光，末尾留出2秒安静对视余韵，暖色逆光勾勒发丝"
+      ]
+    },
+    "combat_style_realistic_martial": {
+      "minimax_h3": [
+        "clean 2D modern cel-shaded anime style with crisp uniform linework, realistic human anatomy, and restrained translucent white wind-chi arcs against a quiet moonlit park lawn lit by warm streetlamp rim light",
+        "close-up detail shot focusing solely on a single fluid Taiji wrist deflection redirecting an incoming punch, followed by a crisp boot pivot kicking up fine dust while keeping every hand silhouette clearly separated"
+      ],
+      "google_flow_veo3": [
+        "Clean 2D modern cel-shaded martial arts anime in a moonlit urban park with strong warm streetlamp backlighting carving sharp character silhouettes; grounded close-quarters Taiji deflection redirecting an attacker's momentum with subtle translucent airflow trails, zero flashy screen-filling effects",
+        "High top-down bird's-eye wide shot revealing one calm defender centered on a clean green lawn surrounded by three attackers, clearly establishing spatial geometry before cutting back to a tight footwork pivot"
+      ],
+      "seedance2_5": [
+        "现代都市夜景公园写实2D赛璐璐平涂画风，干净均匀细线条与写实人体比例，暖白路灯强逆光勾勒人物剪影；近身太极借力打力单次拨挡化劲，仅带极克制半透明淡白气流弧线与脚底轻尘，画面整洁无光污染"
+      ]
+    },
+    "combat_style_ink_elemental": {
+      "minimax_h3": [
+        "expressive Chinese ink-wash anime sakuga style with bold expressive black brush outlines, dry-brush speed lines, moody teal-ink misty mountain backdrop, violently contrasting against blazing fiery orange-gold flame arcs and electric cyan blade slashes",
+        "sudden drop from explosive slash flurry into a dramatic 3-second ultra-slow-motion impact freeze, broken metallic blade shards and glowing sparks hovering mid-air around the hero under harsh high-contrast black-and-white rim light while thunderous low war drums build continuously"
+      ],
+      "google_flow_veo3": [
+        "Expressive Chinese ink-wash martial arts animation featuring heavy calligraphic black brushstrokes and dry-brush smear trails over dark misty cyan-ink cliffs; a single sweeping polearm slash erupts with saturated crimson-gold flames, cutting to an extreme close-up of wood planks splintering and sparks flying off a sliding boot",
+        "Ultra-slow-motion heroic freeze beat with shattered blade fragments suspended around the fighter in stark high-contrast monochrome rim lighting as embers drift slowly; SFX: deep resonant percussion booming beneath suspended silence"
+      ],
+      "seedance2_5": [
+        "国风泼墨写意粗笔毛笔黑线作画风格，青黛水墨暗调山雾背景与炽烈橘红明黄火焰、青白月牙剑气形成极限冷暖撞色；单次大开大合长兵器挥砍接极近微距木板崩裂火星特写，随后断崖切入3秒超慢升格定格，碎裂刀片在黑白高反差逆光中悬停半空"
+      ]
+    },
+    "combat_3d_toy_short_limb": {
+      "minimax_h3": [
+        "3D stylized matte vinyl blind-box toy CG animation, chibi two-head-tall toy hero spinning into a blazing golden elemental vortex to ram forward without awkward limb stretching, leaving a wide luminous slash arc across half the frame",
+        "high top-down bird's-eye shot capturing a massive glowing energy beam blasting across the miniature arena from the chibi toy's heavy weapon, followed by a clean slapstick tumble knockback with comical toy bounce"
+      ],
+      "google_flow_veo3": [
+        "3D stylized matte soft-vinyl toy CG animation with miniature studio lighting; the chibi two-head-tall robot swings its short dual weapons, unleashing a huge glowing fiery orange crescent energy arc that extends reach dramatically while keeping stubby toy proportions strictly intact",
+        "Top-down aerial camera locking onto two opposing energy vortices—icy cyan versus fiery golden-orange—colliding sharply at center frame before knocking the losing toy tumbling end-over-end across the floor"
+      ],
+      "seedance2_5": [
+        "3D风格化哑光软胶盲盒潮玩CG动画，严格保持Q版两头身小短手比例不拉长变形；主角全身化作炽金能量旋风冲撞或挥短兵器拉出占半屏的宽大暖橙剑气弧光，高空俯拍冷暖双色光束对冲，受击方四脚朝天喜感弹飞接0.5秒电子眼定格特写"
+      ]
+    },
+    "combat_3d_fluid_barrage": {
+      "minimax_h3": [
+        "3D stylized glossy thick viscous liquid simulation splattering heavily across the ground and enemy armor with bright specular highlights, shot from a dynamic 45-degree overhead diving angle sweeping across three foreground minions while distant crowds blur in shallow depth of field",
+        "brief 0.5-second coiled jump-apex pause holding a massive blunt hammer high overhead, then slamming down with a bright central impact flash that erupts into a radial ring wave of thick glossy golden viscous liquid and flying debris"
+      ],
+      "google_flow_veo3": [
+        "3D stylized toy CG with crisp specular PBR liquid physics; reverse-angle impact shot showing a torrent of thick glossy crimson viscous fluid barrage splashing directly onto spotless white matte toy armor, coating every surface with dripping high-gloss fluid",
+        "Dynamic high-angle tracking shot as a giant heavy blunt hammer slams onto the miniature pavement after a brief mid-air pause, triggering a radiant golden shockwave ring of glowing viscous liquid that launches nearby enemies skyward"
+      ],
+      "seedance2_5": [
+        "3D潮玩微缩棚拍光影配高光泽厚重粘稠3D流体物理特效；采用严格正反打分镜：开火镜拍武器后坐力与高压弹幕喷涌，受击镜拍高亮浓稠流体或炽金粘稠液浪迎面糊满纯白战甲并泼溅地面，巨锤跃起砸地前留0.5秒蓄力顿帧再爆放射状液花冲击波"
+      ]
+    },
+    "combat_3d_weapon_clash": {
+      "minimax_h3": [
+        "cinematic 3D CG weapon duel keeping both fighters clearly separated by two full body lengths on opposite sides of the 180-degree axis, only their glowing warm-gold and icy-cyan weapons crossing at frame center to erupt in crisp radial sparks, zero hand-to-hand body overlap",
+        "smooth 45-degree orbital camera arc tracking a single decisive weapon parry, immediately followed by both fighters sliding backward across dusty ground to reset wide spatial separation"
+      ],
+      "google_flow_veo3": [
+        "Cinematic 3D stylized combat shot maintaining strict left-right 180-degree axis and wide two-body-length separation; a glowing golden-orange weapon meets an icy cyan blade dead-center in a crisp metallic clash bursting with intense orange and blue sparks, before both combatants recoil backward in a smooth ground slide",
+        "Brief 45-degree camera glide following a single high-speed dash-and-clash trajectory with dual-color weapon trails carving cleanly through dark atmospheric mist"
+      ],
+      "seedance2_5": [
+        "电影级3D武器碰撞对决，严格锁死左A右B 180度轴线并保持1.5到2个身位清晰间距、全程零拳脚身体重叠；仅令暖金与冰蓝双色附魔武器在画面中心点交击爆开明亮冷暖火星，30到60度平滑弧线跟拍后双方立刻滑步后撤拉距换镜"
       ]
     }
   }

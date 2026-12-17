@@ -5,6 +5,26 @@ All notable changes to `colab-comfyui-minimax-h3` will be documented in this fil
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.0] - 2026-12-17
+
+### Summary
+新增 **GPU 显存自适配双档模型体系（`H3_PROFILE=auto`）** 与 **脱敏泛化版外挂导演记忆库大扩充**：支持在 A100-80G 上自动启用满血 `pruned_bf16` + 原生 INT8 文本编码器 + `FP16` 视频 VAE（L4 与 A100-40G 保持安全低配兼容档零 OOM），并纳入 2D/3D 五大打斗流派档案、10 维度三平台短语词典与 14 条高频翻车错题规范。
+
+### Added
+- **硬件显存自适配双档模型（`scripts/colab_bootstrap.py` / `scripts/comfy_h3_client.py`）**：
+  - 新增 `H3_PROFILE=auto`（可手动指定 `l4` 或 `a100_hq`）与 `COMFY_EXTRA_ARGS`：当检测到 GPU 显存 `>= 70000 MiB`（A100-80G）时，自动拉取满血无量化 **`pruned_bf16`** DiT + 原生 INT8 **`qwen3vl_32b_minimax_h3_int8_convrot`** + **`minimax_h3_video_vae_fp16`** 消除暗部及光滑表面量化色带；L4（23 GiB）与 A100-40G（40 GiB）自动走 `l4` 兼容档防止 OOM；
+  - 若在 A100-80G 上显式设 `H3_PROFILE=l4` 追求极致生成速度，自动为 ComfyUI 追加 `--highvram` 实现全模型常驻显存；
+  - 装机完成后落盘 `{WORK_ROOT}/h3_profile.json` 元数据；`comfy_h3_client.py` 新增 `resolve_active_models()` 按环境变量 > `h3_profile.json` > 磁盘实际权重自动匹配并在缺少高配权重时无缝回退至 `l4` 兼容权重。
+- **外挂导演技法记忆库扩充（通用脱敏版 `memory/`）**：
+  - 新增 `memory/patterns/combat_style_archetypes.md`（2D 现代平涂赛璐璐写实国术拆招流 vs 国风泼墨粗线条高武元素爆发流）与 `memory/patterns/combat_3d_toy_and_vfx.md`（3D Q 版潮玩短肢体旋风流、高光泽粘稠流体弹幕流与 3D 零肉搏冷兵器拼刀拉距流）；
+  - 升级 `memory/patterns/combat_speed_ramp.md`、`memory/patterns/camera_and_lighting.md`（增补寸劲波峰、断崖 3–4s 升格+视静音爆、后期黑白冲击闪帧、正反打流体隔离及 30°–60° 安全环绕角规范）；
+  - 升级 `memory/pitfalls/common_failure_modes.md` 至 14 条错题（纳入 `Ref2VA+FL2VA` 10 秒双联无缝接力、无嘴面屏锁死、帽饰大小惯性分级防吞脸、`Ref2VA` 前景挡位破居中惯性、高饱和透明容器/光束防串色及 2K 多帧复检）；
+  - 升级 `memory/templates/platform_snippets.json` 至 10 大维度（覆写 `minimax_h3` / `google_flow_veo3` / `seedance2_5` 原生合规词组）并更新 `memory/index.json`（v2.1）。
+
+### Changed
+- **批跑轮询提速（`scripts/batch_produce.py`）**：默认 `--poll-interval` 从 `10s` 缩短为 `3s`，进一步减少单镜完成后的等待空耗。
+- **文档与忽略清单同步升级**：同步更新 `SKILL.md`（v2.1）、`README.md`、`references/troubleshooting.md`、`examples/prompt_a_bootstrap.example.md` 中的双档硬件矩阵与部署参数说明；`.gitignore` 补充排除运行时元数据 `h3_profile.json`。
+
 ## [2.0.0] - 2026-12-09
 
 ### Summary

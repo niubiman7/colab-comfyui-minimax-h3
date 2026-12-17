@@ -8,8 +8,8 @@
 
 | GPU 型号 | 显存 / 推荐内存 | 原生 `bf16` | MiniMax-H3 `Ref2VA` (`1280×736`, 4 步) | `realesr-general-x4v3` 2K 超分 | 适用结论 |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **NVIDIA L4** | `23 GiB` / `52 GiB` | 支持（Ada `sm_89`） | **黄金推荐**：124f≈3.5分、175f≈6分、192f≈7分、209f≈8分（6 镜批跑实测 ~25 分，峰值 VRAM 22.2 GiB，零 OOM） | **`5.3–5.6 fps`**（占 1.5 GiB，4–6 镜总计约 2.5–4 分钟） | **主力生产首选**，性价比最高 |
-| **NVIDIA A100** | `40/80 GiB` / `83 GiB` | 支持（Ampere `sm_80`） | 极快（预计 ~2.5–3.5 分/镜，可轻松支持更长帧数如 243f） | `>10 fps` | 预算充足或 L4 紧缺时优先替代 |
+| **NVIDIA L4** | `23 GiB` / `52 GiB` | 支持（Ada `sm_89`） | **黄金性价比（自动走 `H3_PROFILE=l4` 兼容档）**：`pruned_int8_convrot` + `nvfp4_awq` + `vae_int8`；124f≈3.5分、175f≈6分（峰值 VRAM 22.2 GiB，零 OOM） | **`5.3–5.6 fps`**（占 1.5 GiB，`batch_size=2`） | **日常性价比主力** |
+| **NVIDIA A100-80G** | `80 GiB` / `167 GiB` | 支持（Ampere `sm_80`） | **画质满血首选（自动走 `H3_PROFILE=a100_hq` 高配档）**：`pruned_bf16`（37.46G 无量化 DiT）+ `qwen3vl_32b_int8_convrot`（25.28G 原生 INT8，告别 `nvfp4` 模拟）+ `video_vae_fp16`（4.85G 消色带）；若显式设 `H3_PROFILE=l4` 则自动加 `--highvram` 极速跑（124f `r2v` 实测 ~1.5 分） | **`10–12+ fps`**（`batch_size=4~8`） | **连拍提质/提速首选**（注意：A100-40G 因显存 <70 GiB 自动走 `l4` 档防 OOM） |
 | **Tesla T4（高 RAM）** | `15 GiB` / `50 GiB` | **不支持**（Turing `sm_75`） | **禁止用于 H3 生成**：官方硬编码 `[bf16, fp32]`；强开 `fp16` 会数值溢出全屏 NaN 致音频 `avcodec_send_frame() returned 22`；回退 `fp32` 仅 `8.1 TFLOPS` 且显存翻倍，720p 直接 OOM、单镜耗时 30–50 分钟 | **`5.0–6.2 fps`**（占 1.0 GiB，4 镜约 2.5 分钟） | **仅用于纯 2K 超分升级**（配合 `SKIP_H3_MODELS=1`），切勿用于 H3 视频生成 |
 
 ---

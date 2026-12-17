@@ -11,6 +11,7 @@ ComfyUI MiniMax-H3 通用制片提交、轮询质检与连戏锚点提取工具�
     COLAB_H3_ROOT=/content            工作根目录
     COMFY_PORT=8188                   ComfyUI 本地端口
     COMFY_BASE=http://127.0.0.1:8188  ComfyUI 完整服务地址
+    H3_PROFILE=auto                   硬件分档（auto/l4/a100_hq）；auto 自动按 h3_profile.json 及本地已安装权重优先命中高配 BF16/INT8/FP16
 """
 import json
 import os
@@ -25,8 +26,73 @@ COMFY_BASE = os.environ.get("COMFY_BASE", f"http://127.0.0.1:{COMFY_PORT}").rstr
 COMFY_DIR = os.path.join(WORK_ROOT, "ComfyUI")
 COMFY_OUT = os.path.join(COMFY_DIR, "output")
 COMFY_IN = os.path.join(COMFY_DIR, "input")
+COMFY_MODELS = os.path.join(COMFY_DIR, "models")
 LAST_PID_FILE = os.path.join(WORK_ROOT, "last_pid.txt")
 COMFY_LOG_FILE = os.path.join(WORK_ROOT, "comfyui.log")
+PROFILE_META_FILE = os.path.join(WORK_ROOT, "h3_profile.json")
+
+_PROFILE_DEFAULTS = {
+    "l4": {
+        "ref2va_unet": "minimax_h3_ref2va_pruned_int8_convrot.safetensors",
+        "fl2va_unet": "minimax_h3_fl2va_pruned_int8_convrot.safetensors",
+        "text_encoder": "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+        "video_vae": "minimax_h3_video_vae_int8_convrot.safetensors",
+        "audio_vae": "minimax_h3_audio_vae_fp32.safetensors",
+        "ref2v_lora": "minimax_h3_ref2v_turbo_4step_v0.1_comfyui_bf16.safetensors",
+        "fl2v_lora": "minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors",
+    },
+    "a100_hq": {
+        "ref2va_unet": "minimax_h3_ref2va_pruned_bf16.safetensors",
+        "fl2va_unet": "minimax_h3_fl2va_pruned_bf16.safetensors",
+        "text_encoder": "qwen3vl_32b_minimax_h3_int8_convrot.safetensors",
+        "video_vae": "minimax_h3_video_vae_fp16.safetensors",
+        "audio_vae": "minimax_h3_audio_vae_fp32.safetensors",
+        "ref2v_lora": "minimax_h3_ref2v_turbo_4step_v0.1_comfyui_bf16.safetensors",
+        "fl2v_lora": "minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors",
+    },
+}
+
+
+def resolve_active_models() -> dict:
+    """按 H3_PROFILE 环境变量 > h3_profile.json > 磁盘已安装文件自动解析实际模型文件名（零断链回退）。"""
+    env_prof = os.environ.get("H3_PROFILE", "").strip().lower()
+    if env_prof in ("a100", "hq", "a100_hq", "high"):
+        preferred = "a100_hq"
+    elif env_prof in ("l4", "low", "compat"):
+        preferred = "l4"
+    elif os.path.isfile(PROFILE_META_FILE):
+        try:
+            with open(PROFILE_META_FILE, "r", encoding="utf-8") as mf:
+                meta = json.load(mf)
+            preferred = "a100_hq" if meta.get("profile") == "a100_hq" else "l4"
+        except Exception:
+            preferred = "auto"
+    else:
+        preferred = "auto"
+
+    def _pick(subdir: str, key: str) -> str:
+        hq_name = _PROFILE_DEFAULTS["a100_hq"][key]
+        l4_name = _PROFILE_DEFAULTS["l4"][key]
+        hq_exists = os.path.exists(os.path.join(COMFY_MODELS, subdir, hq_name))
+        l4_exists = os.path.exists(os.path.join(COMFY_MODELS, subdir, l4_name))
+        if preferred == "l4":
+            return l4_name if (l4_exists or not hq_exists) else hq_name
+        # a100_hq 或 auto：磁盘存在满血高配权重则优先选用，否则无缝回退 L4 兼容权重
+        return hq_name if hq_exists else l4_name
+
+    resolved = {
+        "ref2va_unet": _pick("diffusion_models", "ref2va_unet"),
+        "fl2va_unet": _pick("diffusion_models", "fl2va_unet"),
+        "text_encoder": _pick("text_encoders", "text_encoder"),
+        "video_vae": _pick("vae", "video_vae"),
+        "audio_vae": _pick("vae", "audio_vae"),
+        "ref2v_lora": _pick("loras", "ref2v_lora"),
+        "fl2v_lora": _pick("loras", "fl2v_lora"),
+    }
+    resolved["profile"] = (
+        "a100_hq" if resolved["ref2va_unet"] == _PROFILE_DEFAULTS["a100_hq"]["ref2va_unet"] else "l4"
+    )
+    return resolved
 
 
 def valid_h3_length(seconds: float, fps: int = 24) -> int:
@@ -57,18 +123,25 @@ def _build_base_h3_workflow(
     prefix: str,
     seed: int,
     steps: int,
+    text_encoder_name: str = None,
+    video_vae_name: str = None,
+    audio_vae_name: str = None,
 ) -> dict:
     """构建符合 MiniMax-H3 调度规则（BasicScheduler 连 UNETLoader）的基础采样骨架。"""
+    active = resolve_active_models()
+    video_vae_name = video_vae_name or active["video_vae"]
+    audio_vae_name = audio_vae_name or active["audio_vae"]
+    text_encoder_name = text_encoder_name or active["text_encoder"]
     return {
-        "119": {"class_type": "VAELoader", "inputs": {"vae_name": "minimax_h3_video_vae_int8_convrot.safetensors"}},
-        "120": {"class_type": "VAELoader", "inputs": {"vae_name": "minimax_h3_audio_vae_fp32.safetensors"}},
+        "119": {"class_type": "VAELoader", "inputs": {"vae_name": video_vae_name}},
+        "120": {"class_type": "VAELoader", "inputs": {"vae_name": audio_vae_name}},
         "127": {
             "class_type": "UNETLoader",
             "inputs": {"unet_name": unet_name, "weight_dtype": "default"},
         },
         "128": {
             "class_type": "CLIPLoader",
-            "inputs": {"clip_name": "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors", "type": "minimax", "device": "default"},
+            "inputs": {"clip_name": text_encoder_name, "type": "minimax", "device": "default"},
         },
         "145": {
             "class_type": "LoraLoaderModelOnly",
@@ -119,12 +192,16 @@ def submit_r2v(
 ) -> str:
     """异步提交一条 MiniMax-H3 Ref2VA 音视频生成任务至 ComfyUI 队列。"""
     assert (length - 5) % 17 == 0, f"length={length} 必须满足 17k+5（例如 124/175/192/209）"
+    active = resolve_active_models()
     wf = _build_base_h3_workflow(
-        unet_name="minimax_h3_ref2va_pruned_int8_convrot.safetensors",
-        lora_name="minimax_h3_ref2v_turbo_4step_v0.1_comfyui_bf16.safetensors",
+        unet_name=active["ref2va_unet"],
+        lora_name=active["ref2v_lora"],
         prefix=prefix,
         seed=seed,
         steps=steps,
+        text_encoder_name=active["text_encoder"],
+        video_vae_name=active["video_vae"],
+        audio_vae_name=active["audio_vae"],
     )
     wf["136"] = {
         "class_type": "MiniMaxH3ReferenceToVideo",
@@ -235,12 +312,16 @@ def submit_fl2v(
     """
     assert (length - 5) % 17 == 0, f"length={length} 必须满足 17k+5（例如 124/175/192/209）"
     chosen_cls, node_meta = _resolve_fl2v_node(node_class)
+    active = resolve_active_models()
     wf = _build_base_h3_workflow(
-        unet_name="minimax_h3_fl2va_pruned_int8_convrot.safetensors",
-        lora_name="minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors",
+        unet_name=active["fl2va_unet"],
+        lora_name=active["fl2v_lora"],
         prefix=prefix,
         seed=seed,
         steps=steps,
+        text_encoder_name=active["text_encoder"],
+        video_vae_name=active["video_vae"],
+        audio_vae_name=active["audio_vae"],
     )
     inputs_spec = _node_input_spec(node_meta)
 
